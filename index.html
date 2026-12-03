@@ -491,7 +491,7 @@ const binCount=()=>S.bin.obras.length+S.bin.fracoes.filter(f=>!String(f.grp||'')
 async function toBin(kind,x,ts,grp){x.del=ts||Date.now();if(grp)x.grp=grp;else delete x.grp;
   S[kind]=S[kind].filter(y=>y.id!==x.id);if(!S.bin[kind].includes(x))S.bin[kind].push(x);await dbPut(kind,x);}
 async function fromBin(kind,x){delete x.del;delete x.grp;S.bin[kind]=S.bin[kind].filter(y=>y.id!==x.id);if(!S[kind].includes(x))S[kind].push(x);await dbPut(kind,x);}
-function toastUndo(msg,fn){const t=document.createElement('div');t.className='toast';t.style.display='flex';t.style.alignItems='center';t.style.gap='14px';
+function toastUndo(msg,fn){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.style.display='flex';t.style.alignItems='center';t.style.gap='14px';
   t.innerHTML=`<span>${esc(msg)}</span><button style="background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;padding:4px">Desfazer</button>`;
   t.querySelector('button').onclick=()=>{t.remove();fn();};document.body.appendChild(t);setTimeout(()=>t.remove(),7000);}
 async function recuperarFoto(f){const fr=fracAny(f.fracaoId);
@@ -1478,7 +1478,7 @@ function renderExport(){
    <div class="panel" id="res" style="display:${EX.results.length?'block':'none'}"><h2>Ficheiros gerados</h2>
     ${EX.results.length>1?`<button class="btn dark" id="bZip" style="width:100%;margin-bottom:8px">${IC.save}Guardar todos num .zip</button>`:''}
     ${EX.results.map((r,i)=>`<div class="result"><div class="nm">${esc(r.name)}<small>${nF(r.n)} · ${r.pages} ${r.pages===1?'página':'páginas'} · ${fmtMB(r.blob.size)}</small></div>
-      <span class="row rb"><button class="btn primary" data-pv="${i}">${IC.pdf}Pré-visualizar</button>${share?`<button class="btn dark" data-sh="${i}">${IC.share}Partilhar</button>`:''}<button class="btn ${share?'ghost':'dark'}" data-sv="${i}">${IC.save}Guardar</button>${SY.state==='on'?(r.drive?`<a class="btn ghost" href="${esc(r.drive)}" target="_blank" rel="noopener">✓ No Drive</a>`:`<button class="btn ghost" data-dr="${i}">☁ Drive</button>`):''}</span></div>`).join('')}
+      <span class="row rb"><button class="btn primary" data-pv="${i}">${IC.pdf}Pré-visualizar</button>${share?`<button class="btn dark" data-sh="${i}">${IC.share}Partilhar</button>`:''}<button class="btn ${share?'ghost':'dark'}" data-sv="${i}">${IC.save}Guardar</button>${SY.state==='on'?(r.drive?`<a class="btn ghost" href="${esc(r.drive)}" target="_blank" rel="noopener"><span aria-hidden="true">✓</span>Abrir no Drive</a>`:`<button class="btn ghost" data-dr="${i}"><span aria-hidden="true">☁</span>Guardar no Drive</button>`):''}</span></div>`).join('')}
     <p class="note">${share?'“Partilhar” abre o Gmail/Outlook diretamente.':'Depois de guardar, o PDF fica em Transferências — anexe-o no Gmail/Outlook.'}</p>
    </div>
   </main>`;
