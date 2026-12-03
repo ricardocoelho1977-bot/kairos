@@ -1783,7 +1783,7 @@ setInterval(()=>{if(SY.needRender)softRender();setSyncState();},1500);
 async function initSync(){
   SY.tomb=new Set((await kvGet('tomb'))||[]);SY.dirty=new Set((await kvGet('dirty'))||[]);SY.delq=(await kvGet('delq'))||[];
   SY.fileId=(await kvGet('drvFile'))||null;
-  if(await kvGet('drvOn'))SY.state='on';
+  if(await kvGet('drvOn')||tokOK())SY.state='on';
   setSyncState();
   if(navigator.onLine)loadGis().catch(()=>{});
   window.addEventListener('online',()=>{loadGis().catch(()=>{});syncLoop();});

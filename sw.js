@@ -1,7 +1,7 @@
 /* Kairos: guarda a app no aparelho para abrir sem rede.
    A página vem da rede quando há ligação (assim recebe as correções) e,
    sem rede ou com rede muito fraca, da cópia guardada. */
-const CACHE = 'kairos-v1';
+const CACHE = 'kairos-v2';
 const APP = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {
@@ -9,9 +9,11 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('kairos-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+const BASE = new URL('./', self.location).pathname;
 
 function fromNetwork(req, key, ms) {
   return new Promise((res, rej) => {
@@ -29,14 +31,14 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // a própria app: rede primeiro (até 4 s), depois a cópia guardada
-  if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
-    e.respondWith(fromNetwork(req, 'index.html', 4000)
-      .catch(() => caches.match('index.html')));
-    return;
-  }
-  // ícones e manifesto: cópia guardada primeiro
   if (url.origin === location.origin) {
+    if (url.pathname.startsWith(BASE + 'caderno/')) return; // o Caderno tem a sua própria cópia
+    // a própria app: rede primeiro (até 4 s), depois a cópia guardada
+    if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') {
+      e.respondWith(fromNetwork(req, 'index.html', 4000).catch(() => caches.match('index.html')));
+      return;
+    }
+    // ícones e manifesto: cópia guardada primeiro
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
     return;
   }
