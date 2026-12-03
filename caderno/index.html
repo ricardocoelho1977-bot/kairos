@@ -783,13 +783,15 @@ function dialog(html,bind){const f=$('#dlgForm');f.onsubmit=e=>e.preventDefault(
 $('#dlg').addEventListener('pointerdown',e=>{if(e.target.id==='dlg')$('#dlg').hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden){e.preventDefault();$('#dlg').hidden=true}});
 function chipGroup(f,sel,attr,set){f.querySelector(sel).onclick=e=>{const b=e.target.closest('['+attr+']');if(!b)return;set(b.getAttribute(attr));f.querySelectorAll(sel+' ['+attr+']').forEach(x=>x.classList.toggle('on',x===b))}}
+/* botões do fundo dos diálogos de caderno e de pasta */
+const dlgActs=isNew=>`<div class="acts">${isNew?'':'<button type="button" class="ghost danger" id="del">Apagar</button><span style="flex:1"></span>'}<button type="button" class="ghost" data-x>Cancelar</button><button class="primary">${isNew?'Criar':'Guardar'}</button></div>`;
 function editNb(nb){const isNew=!nb,v=nb||{title:'',paper:'lines',size:'a4',folder:curFd,cover:COVERS[nbs.length%COVERS.length]};let paperV=PAPERS[v.paper]?v.paper:'lines',sizeV=SIZESP[v.size]?v.size:'a4',coverV=v.cover;
   dialog(`<h2>${isNew?'Novo caderno':'Caderno'}</h2><label for="nbT">Nome</label><input type="text" id="nbT" maxlength="60" placeholder="Ex.: Escola de Olhão" value="${esc(v.title||'')}">
   <label for="nbF">Pasta</label><select class="sel-in" id="nbF">${fdOptions(inFd(v))}</select>
   <label>Tamanho</label><div class="chips" id="zz">${Object.entries(SIZESP).map(([k,t])=>`<button type="button" class="chip${k===sizeV?' on':''}" data-z="${k}">${t}</button>`).join('')}</div>
   <label>Folha</label><div class="chips" id="pp">${Object.entries(PAPERS).map(([k,t])=>`<button type="button" class="chip${k===paperV?' on':''}" data-p="${k}">${t}</button>`).join('')}</div>
   <label>Capa</label><div class="chips" id="cc">${COVERS.map(c=>`<button type="button" class="cc${c===coverV?' on':''}" data-c="${c}" style="background:${c}" aria-label="Capa ${cn(c)}" title="${cn(c)}"></button>`).join('')}</div>
-  <div class="acts">${isNew?'':'<button type="button" class="ghost danger" id="del">Apagar</button><span style="flex:1"></span>'}<button type="button" class="ghost" data-x>Cancelar</button><button class="primary">${isNew?'Criar':'Guardar'}</button></div>`,(f,close)=>{
+  ${dlgActs(isNew)}`,(f,close)=>{
     chipGroup(f,'#pp','data-p',x=>paperV=x);chipGroup(f,'#zz','data-z',x=>sizeV=x);chipGroup(f,'#cc','data-c',x=>coverV=x);
     const del=f.querySelector('#del');if(del)del.onclick=()=>{close();confirmDel(nb)};
     f.onsubmit=async e=>{e.preventDefault();const title=f.querySelector('#nbT').value.trim()||'Sem nome',folder=f.querySelector('#nbF').value;close();
@@ -800,7 +802,7 @@ function editFd(fd){const isNew=!fd,v=fd||{name:'',color:FCOLS[fds.length%FCOLS.
   dialog(`<h2>${isNew?'Nova pasta':'Pasta'}</h2><label for="fdN">Nome</label><input type="text" id="fdN" maxlength="60" placeholder="Ex.: Obras, Garantias, Assistências" value="${esc(v.name||'')}">
   <label for="fdP">Dentro de</label><select class="sel-in" id="fdP">${fdOptions(isNew?curFd:fdParent(v),isNew?null:v.id)}</select>
   <label>Cor</label><div class="chips" id="fc">${FCOLS.map(c=>`<button type="button" class="cc${c===colV?' on':''}" data-c="${c}" style="background:${c}" aria-label="${cn(c)}" title="${cn(c)}"></button>`).join('')}</div>
-  <div class="acts">${isNew?'':'<button type="button" class="ghost danger" id="del">Apagar</button><span style="flex:1"></span>'}<button type="button" class="ghost" data-x>Cancelar</button><button class="primary">${isNew?'Criar':'Guardar'}</button></div>`,(f,close)=>{
+  ${dlgActs(isNew)}`,(f,close)=>{
     chipGroup(f,'#fc','data-c',x=>colV=x);
     const del=f.querySelector('#del');if(del)del.onclick=()=>{close();confirmDelFd(fd)};
     f.onsubmit=e=>{e.preventDefault();const name=f.querySelector('#fdN').value.trim()||'Pasta',parent=f.querySelector('#fdP').value;close();

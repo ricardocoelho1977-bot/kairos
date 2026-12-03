@@ -359,6 +359,7 @@ function toJpeg(src,max,q){
   return new Promise((res,rej)=>c.toBlob(b=>b?res({blob:b,w,h}):rej(new Error('jpeg')),'image/jpeg',q));
 }
 const thumbURLs=new Map();
+function dropThumb(id){if(thumbURLs.has(id)){URL.revokeObjectURL(thumbURLs.get(id));thumbURLs.delete(id);}}
 async function thumbURL(id){
   if(thumbURLs.has(id))return thumbURLs.get(id);
   let b=await getBlob(id+'_t');
@@ -409,7 +410,7 @@ async function rotatePhoto(id,dir=1){
   // a versão na conta tem de ser enviada de novo
   if(f.a){syncQueueDel({asset:f.a});delete f.a;}
   await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();
-  if(thumbURLs.has(id)){URL.revokeObjectURL(thumbURLs.get(id));thumbURLs.delete(id);}
+  dropThumb(id);
   return nb;
 }
 /* ---------- Anotar / desenhar na foto (caneta, seta, círculo) ---------- */
@@ -474,7 +475,7 @@ async function annotatePhoto(id,onDone){
         out=await new Promise((res,rej)=>cB.toBlob(b=>b?res(b):rej(new Error('jpeg')),'image/jpeg',0.88));await dbPut('blobs',out,f.id);f.anot=strokes; }
       if(out){const tb=await loadBitmap(out);await dbPut('blobs',(await toJpeg(tb,360,0.7)).blob,f.id+'_t');if(tb.close)tb.close();f.size=out.size;
         if(f.a){syncQueueDel({asset:f.a});delete f.a;}
-        if(thumbURLs.has(f.id)){URL.revokeObjectURL(thumbURLs.get(f.id));thumbURLs.delete(f.id);}}
+        dropThumb(f.id);}
       await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();
       close();toast(strokes.length?'Anotações guardadas':'Foto sem anotações');onDone&&onDone(out);
     }catch(err){ok.disabled=false;ok.textContent='Guardar';toast('Não foi possível guardar as anotações.');}};
@@ -509,12 +510,12 @@ async function recuperarObra(o){if(o.del)await fromBin('obras',o);markDirty('obr
 async function purgeFoto(f){syncTomb('f:'+f.id);if(f.a)syncQueueDel({asset:f.a});if(f.ao)syncQueueDel({asset:f.ao});markDirty('fr_'+f.fracaoId);
   await dbDel('fotos',f.id);for(const k of ['','_t','_o','_c'])await dbDel('blobs',f.id+k);
   S.bin.fotos=S.bin.fotos.filter(x=>x.id!==f.id);S.fotos=S.fotos.filter(x=>x.id!==f.id);
-  if(thumbURLs.has(f.id)){URL.revokeObjectURL(thumbURLs.get(f.id));thumbURLs.delete(f.id);}}
+  dropThumb(f.id);}
 async function purgePasta(fr){for(const f of allFotos().filter(x=>x.fracaoId===fr.id))await purgeFoto(f);
-  syncTomb('fr:'+fr.id);syncQueueDel({doc:'fr_'+fr.id});SY.dirty.delete('fr_'+fr.id);kvSet('dirty',[...SY.dirty]);
+  syncForget('fr:'+fr.id,'fr_'+fr.id);
   await dbDel('fracoes',fr.id);S.bin.fracoes=S.bin.fracoes.filter(x=>x.id!==fr.id);S.fracoes=S.fracoes.filter(x=>x.id!==fr.id);}
 async function purgeObra(o){for(const fr of allFracoes().filter(x=>x.obraId===o.id))await purgePasta(fr);
-  syncTomb('o:'+o.id);syncQueueDel({doc:'obra_'+o.id});SY.dirty.delete('obra_'+o.id);kvSet('dirty',[...SY.dirty]);
+  syncForget('o:'+o.id,'obra_'+o.id);
   await dbDel('obras',o.id);S.bin.obras=S.bin.obras.filter(x=>x.id!==o.id);S.obras=S.obras.filter(x=>x.id!==o.id);}
 async function purgeOld(){const lim=Date.now()-BIN_DAYS*86400000;let n=0;
   for(const o of S.bin.obras.filter(x=>x.del<lim)){await purgeObra(o);n++;}
@@ -530,7 +531,7 @@ async function removeLocalAny(id){await removeLocalPhoto(id);S.bin.fotos=S.bin.f
 async function removeLocalPhoto(id){
   await dbDel('fotos',id);await dbDel('blobs',id);await dbDel('blobs',id+'_t');await dbDel('blobs',id+'_o');
   S.fotos=S.fotos.filter(f=>f.id!==id);
-  if(thumbURLs.has(id)){URL.revokeObjectURL(thumbURLs.get(id));thumbURLs.delete(id);}
+  dropThumb(id);
 }
 async function moveFotos(list,dest){
   const obs=new Set([dest.obraId]);
@@ -545,7 +546,7 @@ async function moveFracao(fr,obraId){
   const same=S.fracoes.find(x=>x.obraId===obraId&&x.id!==fr.id&&x.nome.trim().toLowerCase()===nm);
   if(same){ // já existe um local com o mesmo nome: juntar as fotos
     await moveFotos(fotosDe(fr.id),same);
-    syncTomb('fr:'+fr.id);syncQueueDel({doc:'fr_'+fr.id});SY.dirty.delete('fr_'+fr.id);kvSet('dirty',[...SY.dirty]);
+    syncForget('fr:'+fr.id,'fr_'+fr.id);
     await dbDel('fracoes',fr.id);S.fracoes=S.fracoes.filter(x=>x.id!==fr.id);touchObra(fr.obraId);syncSoon();return same;}
   const old=fr.obraId;fr.obraId=obraId;await dbPut('fracoes',fr);
   for(const f of fotosDe(fr.id)){f.obraId=obraId;await dbPut('fotos',f);}
@@ -636,7 +637,7 @@ function buildReport(spec){
   const totalFotos=secs.reduce((a,s)=>a+s.fotos.length,0);
   const useTOC=secs.length>1, TOC_ROWS=32;
   let tocPages=useTOC?Math.ceil(secs.length/TOC_ROWS):0;
-  const vis0=spec.visita||{}, vis=vis0;
+  const vis=spec.visita||{};
   const ASSIN=!!spec.assinaturas;
   const sigPeople=(spec.intervenientes||[]).length?spec.intervenientes:[{nome:'',empresa:''},{nome:'',empresa:''}];
   // Anteros na coluna da esquerda, as outras empresas na da direita
@@ -717,7 +718,6 @@ function buildReport(spec){
     infoLines.ls.forEach((l,i)=>pg.text(M,ly-10-i*8,l,infoLines.sz,{color:MUT}));
     if(author){pg.text(PW-M,ly-10,'Elaborado por',6,{color:MUT,align:'right'});
       pg.text(PW-M,ly-19,fitText(spec.autor||author,7.5,true,150),7.5,{bold:true,color:INK,align:'right'});}};
-  const secLabel=(pg,y,t)=>{pg.rect(M,y,PW-2*M,2,{fill:ACC});pg.text(M,y-13,t.toUpperCase(),7,{bold:true});};
 
   // Capa
   const cv=new PDFPage();
@@ -744,12 +744,13 @@ function buildReport(spec){
   footer(cv,1);
   pages.push(cv);
 
-  // Observações (continuação)
+  // cabeçalho das páginas interiores (observações, fotos e assinaturas)
   const pageHead=(pg,title)=>{const lw=logoAt(pg,M,PH-29,80,15);const lx=M+(lw?lw+8:0);
     pg.text(lx,PH-26,fitText(spec.obra.nome,8.5,true,300-(lx-M)),8.5,{bold:true,color:MUT});
-    pg.text(PW-M,PH-26,fitText([spec.titulo||'',vis0.n?'Visita nº '+vis0.n:'',vis0.estado||''].filter(Boolean).join(' · '),8.5,false,240),8.5,{color:MUT,align:'right'});
+    pg.text(PW-M,PH-26,fitText([spec.titulo||'',vis.n?'Visita nº '+vis.n:'',vis.estado||''].filter(Boolean).join(' · '),8.5,false,240),8.5,{color:MUT,align:'right'});
     pg.line(M,PH-32,PW-M,PH-32,{color:LINE});
-    pg.rect(M,PH-M-24,4,18,{fill:ACC});pg.text(M+12,PH-M-20,title,16,{bold:true,color:ACC});};
+    pg.rect(M,PH-M-24,4,18,{fill:ACC});pg.text(M+12,PH-M-20,fitText(title,16,true,PW-2*M-150),16,{bold:true,color:ACC});};
+  // Observações (continuação)
   for(let t=0;t<obsPages;t++){const pg=new PDFPage();pageHead(pg,'Observações (cont.)');
     restObs.slice(t*OBS_PER,(t+1)*OBS_PER).forEach((l,i)=>pg.text(M,OBS_TOP-i*OB_LH,l,OB_SZ,{color:INK}));
     footer(pg,2+t);pages.push(pg);}
@@ -773,12 +774,7 @@ function buildReport(spec){
     const nPages=Math.ceil(s.fotos.length/per);
     for(let p=0;p<nPages;p++){
       const pg=new PDFPage();pageNo++;
-      const lw=logoAt(pg,M,PH-29,80,15);const lx=M+(lw?lw+8:0);
-      pg.text(lx,PH-26,fitText(spec.obra.nome,8.5,true,300-(lx-M)),8.5,{bold:true,color:MUT});
-      pg.text(PW-M,PH-26,fitText([spec.titulo||'',vis.n?'Visita nº '+vis.n:'',vis.estado||''].filter(Boolean).join(' · '),8.5,false,240),8.5,{color:MUT,align:'right'});
-      pg.line(M,PH-32,PW-M,PH-32,{color:LINE});
-      pg.rect(M,PH-M-24,4,18,{fill:ACC});
-      pg.text(M+12,PH-M-20,fitText(s.nome+(p?'  (cont.)':''),16,true,PW-2*M-150),16,{bold:true,color:ACC});
+      pageHead(pg,s.nome+(p?'  (cont.)':''));
       pg.text(PW-M,PH-M-19,fitText(days.join(', '),9,false,140),9,{color:MUT,align:'right'});
       const chunk=s.fotos.slice(p*per,(p+1)*per);
       chunk.forEach((f,i)=>{
@@ -1063,14 +1059,18 @@ function bindNotas(fr,o){
       ta.value=cur0.replace(/[ \t]+$/,'')+(cur0.trim()&&!/\s$/.test(cur0)&&!/^\s/.test(t)?' ':'')+t;live.textContent='';ta.oninput();}));
     NT.subs.push(D.onState(({state,reason})=>{if(!mine())return;const on=state==='listening'||state==='starting'||state==='finishing';mic.classList.toggle('on',on);
       live.textContent=state==='starting'?'A ligar o microfone…':state==='listening'?'A ouvir… fale agora':state==='finishing'?'A terminar…':
-        (reason&&!['stopped','viewer_stopped','hidden'].includes(reason)?(reason==='not_granted'?'Microfone não autorizado.':'O ditado falhou. Tente outra vez.'):'');
+        (reason&&!['stopped','viewer_stopped','hidden'].includes(reason)?micErr(reason,'escreva'):'');
       if(state==='idle'){D._owner=null;save();}}));
-    mic.onclick=()=>{if(D.active()){D.stop().catch(()=>{});return;}D._owner='notas';
-      D.start().catch(err=>{D._owner=null;const c=err&&err.code;
-        if(c==='not_granted')live.textContent='Microfone não autorizado — escreva ou use o microfone do teclado.';
-        else if(c==='unavailable'){live.textContent='Ditado indisponível aqui — use o microfone do teclado.';mic.remove();}
-        else if(c!=='stopped'&&c!=='dismissed')live.textContent='O ditado falhou (precisa de internet).';});};
+    mic.onclick=()=>micClick(D,'notas',mic,live,'escreva');
   }
+}
+/* ditado (notas e legendas): mensagens e botão do microfone */
+const micErr=(c,alt)=>c==='not_granted'?'Microfone não autorizado — '+alt+' ou use o microfone do teclado.':
+  c==='unavailable'?'Ditado indisponível aqui — use o microfone do teclado.':'O ditado falhou (precisa de internet). Tente outra vez.';
+function micClick(D,owner,mic,live,alt){
+  if(D.active()){D.stop().catch(()=>{});return;}
+  D._owner=owner;D.start().catch(err=>{D._owner=null;const c=err&&err.code;if(c==='stopped'||c==='dismissed')return;
+    live.textContent=micErr(c,alt);if(c==='unavailable')mic.remove();});
 }
 function rerender(){$('#app').dataset.fr='';render();}
 /* menus de manter pressionado */
@@ -1400,15 +1400,8 @@ async function openPhoto(id){
       subs.push(D.onFinal(({text})=>{let t=text;if(!ta.value.trim())t=t.replace(/^\s+/,'');ta.value=(ta.value.replace(/\s+$/,'')+(ta.value.trim()&&!/^\s/.test(t)?' ':'')+t);live.dataset.p='';}));
       subs.push(D.onState(({state,reason})=>{setMic(state);
         if(state==='idle'&&reason&&!['stopped','viewer_stopped','hidden'].includes(reason)){
-          live.textContent=reason==='not_granted'?'Microfone não autorizado — escreva a legenda ou use o microfone do teclado.':
-            reason==='unavailable'?'Ditado indisponível aqui — use o microfone do teclado.':'O ditado falhou (precisa de internet). Tente outra vez.';}}));
-      mic.onclick=()=>{
-        if(D.active()){D.stop().catch(()=>{});return;}
-        D._owner='foto';D.start().catch(err=>{const c=err&&err.code;
-          if(c==='not_granted')live.textContent='Microfone não autorizado — escreva a legenda ou use o microfone do teclado.';
-          else if(c==='unavailable'){live.textContent='Ditado indisponível aqui — use o microfone do teclado.';mic.remove();}
-          else if(c!=='stopped'&&c!=='dismissed')live.textContent='O ditado falhou (precisa de internet). Tente outra vez.';});
-      };
+          live.textContent=micErr(reason,'escreva a legenda');}}));
+      mic.onclick=()=>micClick(D,'foto',mic,live,'escreva a legenda');
     }
     let uu=u;const rot=async d=>{const bs=[bg.querySelector('#pRotL'),bg.querySelector('#pRotR')];bs.forEach(x=>x.disabled=true);
       try{const nb=await rotatePhoto(f.id,d);if(nb){rotated=true;if(uu&&uu!==u)URL.revokeObjectURL(uu);uu=URL.createObjectURL(nb);bg.querySelector('#pImg').src=uu;}}finally{bs.forEach(x=>x.disabled=false);}};
@@ -1681,6 +1674,8 @@ function kvSet(k,v){dbPut('kv',v,k).catch(()=>{});}
 function markDirty(k){SY.dirty.add(k);kvSet('dirty',[...SY.dirty]);}
 function syncTomb(k){SY.tomb.add(k);kvSet('tomb',[...SY.tomb]);}
 function syncQueueDel(item){SY.delq.push(item);kvSet('delq',SY.delq);}
+/* um local ou uma obra deixa de existir: sai também do Drive */
+function syncForget(tomb,doc){syncTomb(tomb);syncQueueDel({doc});SY.dirty.delete(doc);kvSet('dirty',[...SY.dirty]);}
 function syncSoon(){clearTimeout(SY.timer);SY.timer=setTimeout(syncLoop,800);}
 
 /* ---------- Autorização Google (válida 1 hora; renovar exige um toque) ---------- */
