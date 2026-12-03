@@ -28,6 +28,7 @@ button.sync{border:0;font-family:inherit;cursor:pointer}
 .iconbtn{background:transparent;border:0;color:inherit;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none}
 .iconbtn svg{width:24px;height:24px}
 main{max-width:1100px;margin:0 auto;padding:16px 16px 120px}
+a.btn{text-decoration:none;color:inherit}
 .btn{border:0;border-radius:12px;padding:12px 18px;min-height:48px;font-weight:600;cursor:pointer;background:#e7e9e6;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.ghost svg{color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
@@ -402,7 +403,7 @@ async function rotatePhoto(id,dir=1){
   const nb=await rotBlob(big,dir,'image/jpeg',0.85);await dbPut('blobs',nb,f.id);
   const th=await getBlob(f.id+'_t');if(th)await dbPut('blobs',await rotBlob(th,dir,'image/jpeg',0.75),f.id+'_t');
   else{const bm=await loadBitmap(nb);await dbPut('blobs',(await toJpeg(bm,360,0.7)).blob,f.id+'_t');if(bm.close)bm.close();}
-  const o=await getBlob(f.id+'_o');if(o){const ty=/png|webp/.test(o.type)?o.type:'image/jpeg';const no=await rotBlob(o,dir,ty,0.92);await dbPut('blobs',no,f.id+'_o');f.oSize=no.size;[f.oW,f.oH]=[f.oH,f.oW];}
+  const o=await getBlob(f.id+'_o');if(o){const ty=/png|webp/.test(o.type)?o.type:'image/jpeg';const no=await rotBlob(o,dir,ty,0.92);await dbPut('blobs',no,f.id+'_o');f.oSize=no.size;[f.oW,f.oH]=[f.oH,f.oW];if(f.ao){syncQueueDel({asset:f.ao});delete f.ao;}}
   [f.w,f.h]=[f.h,f.w];f.size=nb.size;
   if(f.anot){delete f.anot;await dbDel('blobs',f.id+'_c');} // anotações ficam gravadas na foto rodada
   // a versão na conta tem de ser enviada de novo
@@ -505,7 +506,7 @@ async function recuperarObra(o){if(o.del)await fromBin('obras',o);markDirty('obr
   for(const f of S.bin.fotos.filter(x=>x.obraId===o.id&&x.grp==='o:'+o.id)){await fromBin('fotos',f);markDirty('fr_'+f.fracaoId);}
   syncSoon();}
 /* apagar de vez (só a partir da reciclagem, ou ao fim de 30 dias) */
-async function purgeFoto(f){syncTomb('f:'+f.id);if(f.a)syncQueueDel({asset:f.a});markDirty('fr_'+f.fracaoId);
+async function purgeFoto(f){syncTomb('f:'+f.id);if(f.a)syncQueueDel({asset:f.a});if(f.ao)syncQueueDel({asset:f.ao});markDirty('fr_'+f.fracaoId);
   await dbDel('fotos',f.id);for(const k of ['','_t','_o','_c'])await dbDel('blobs',f.id+k);
   S.bin.fotos=S.bin.fotos.filter(x=>x.id!==f.id);S.fotos=S.fotos.filter(x=>x.id!==f.id);
   if(thumbURLs.has(f.id)){URL.revokeObjectURL(thumbURLs.get(f.id));thumbURLs.delete(f.id);}}
@@ -943,10 +944,11 @@ const canShareImgs=files=>{try{return !!(navigator.canShare&&navigator.canShare(
 function galName(f,type){const fr=fracById(f.fracaoId),o=fr&&obraById(fr.obraId);const d=new Date(f.ts||Date.now());
   return safeName((o?o.nome:'Obra')+'_'+(fr?fr.nome:''))+'_'+dayKey(d.getTime()).replace(/-/g,'')+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'_'+String(f.id||'').slice(-4)+extOf(type);}
 const extOf=t=>/png/i.test(t||'')?'.png':/webp/i.test(t||'')?'.webp':'.jpg';
-/* original: neste aparelho -> (se não existir) a versão do relatório */
+/* original: neste aparelho -> no Drive (Originais) -> (se não existir) a versão do relatório */
 async function getOriginalBlob(f){
   let b=await getBlob(f.id+'_o');
   if(b)return {blob:b,type:f.oType||b.type,orig:true};
+  if(f.ao&&tokOK()&&navigator.onLine){try{b=await (await gfetch(GAPI+'/'+f.ao+'?alt=media')).blob();return {blob:b,type:b.type||'image/jpeg',orig:true};}catch(e){}}
   const r=await getPhotoBlob(f);return r?{blob:r,type:'image/jpeg',orig:false}:null;
 }
 /* descarregar os originais numa pasta (.zip), com uma subpasta por local */
@@ -969,7 +971,7 @@ async function originaisZip(obraId,fracaoId){
     const base='Originais_'+safeName(o.nome)+(fracaoId?'_'+safeName((fracById(fracaoId)||{}).nome||''):'')+'_'+dayKey(Date.now());
     for(let k=0;k<parts.length;k++){const z=await makeZip(parts[k]);
       const ok=await saveFile(base+(parts.length>1?'_parte'+(k+1)+'de'+parts.length:'')+'.zip',z);if(!ok)return false;}
-    if(red)toast(red+' foto(s) sem original neste aparelho (tiradas noutro aparelho ou antes desta função) — foram na qualidade do relatório.',6000);
+    if(red)toast(red+' foto(s) sem original (nem neste aparelho nem no Drive) — foram na qualidade do relatório.',6000);
     return true;
   }catch(e){close();toast('Não foi possível preparar os originais: '+(e.message||e),5000);return false;}
 }
@@ -1171,13 +1173,13 @@ async function renderHome(){
     <ul>
      <li><b>Manter o dedo</b> numa obra, num local ou numa foto abre um menu com mais opções (mudar o nome, mover, rodar, guardar na galeria…).</li>
      <li><b>No PC</b>: recorte com <b>Win+Shift+S</b> e cole dentro do local com <b>Ctrl+V</b>, ou arraste imagens do Windows para o local. Use as setas <b>← →</b> do teclado para mudar de foto.</li>
-     <li><b>Guardar originais</b>: guarda as fotos em resolução total num .zip, no aparelho onde foram tiradas.</li>
+     <li><b>Guardar originais</b>: guarda as fotos em resolução total num .zip (vêm deste aparelho ou do Drive).</li>
      <li><b>Reciclagem</b>: o que apagar fica lá ${BIN_DAYS} dias e pode ser recuperado. Logo depois de apagar também pode tocar em <b>Desfazer</b>.</li>
      <li><b>Sem rede</b>: tudo fica guardado no aparelho. Quando houver rede, as obras, notas e fotos vão para o seu Google Drive (pasta Aplicações/Kairos) e aparecem iguais no tablet e no telefone. Se lá em cima aparecer <b>Toque para sincronizar</b>, toque nesse botão.</li>
     </ul>
    </div>
    <div class="panel"><h2>Cópia de segurança</h2>
-    <p class="note">${SY.state==='on'?'Os relatórios (obras, locais, fotos, legendas e notas) ficam neste aparelho e no seu Google Drive, na pasta Aplicações/Kairos, e aparecem iguais no tablet e no telefone. As fotos originais em resolução total ficam só no aparelho onde foram tiradas: guarde-as com “Guardar as fotografias originais” dentro de cada local.':'Neste momento tudo fica só neste aparelho. Toque em “Ligar ao Google Drive”, lá em cima, para ter os relatórios também no Drive. A cópia (.zip) é uma segurança extra.'}</p>
+    <p class="note">${SY.state==='on'?'Os relatórios (obras, locais, fotos, legendas e notas) ficam neste aparelho e no seu Google Drive, na pasta Aplicações/Kairos, e aparecem iguais no tablet e no telefone. As fotos originais em resolução total vão para Aplicações/Kairos/Originais quando o aparelho onde foram tiradas estiver em Wi-Fi.':'Neste momento tudo fica só neste aparelho. Toque em “Ligar ao Google Drive”, lá em cima, para ter os relatórios também no Drive. A cópia (.zip) é uma segurança extra.'}</p>
     <div class="row"><button class="btn ghost" id="bBkAll">${IC.save}Copiar tudo (.zip)</button><button class="btn ghost" id="bRest">Restaurar cópia…</button></div>
     <div class="stat" id="stat"></div><div class="stat" id="cloudStat"></div>
 
@@ -1483,7 +1485,7 @@ function renderExport(){
    <div class="panel" id="res" style="display:${EX.results.length?'block':'none'}"><h2>Ficheiros gerados</h2>
     ${EX.results.length>1?`<button class="btn dark" id="bZip" style="width:100%;margin-bottom:8px">${IC.save}Guardar todos num .zip</button>`:''}
     ${EX.results.map((r,i)=>`<div class="result"><div class="nm">${esc(r.name)}<small>${nF(r.n)} · ${r.pages} ${r.pages===1?'página':'páginas'} · ${fmtMB(r.blob.size)}</small></div>
-      <span class="row rb"><button class="btn primary" data-pv="${i}">${IC.pdf}Pré-visualizar</button>${share?`<button class="btn dark" data-sh="${i}">${IC.share}Partilhar</button>`:''}<button class="btn ${share?'ghost':'dark'}" data-sv="${i}">${IC.save}Guardar</button></span></div>`).join('')}
+      <span class="row rb"><button class="btn primary" data-pv="${i}">${IC.pdf}Pré-visualizar</button>${share?`<button class="btn dark" data-sh="${i}">${IC.share}Partilhar</button>`:''}<button class="btn ${share?'ghost':'dark'}" data-sv="${i}">${IC.save}Guardar</button>${SY.state==='on'?(r.drive?`<a class="btn ghost" href="${esc(r.drive)}" target="_blank" rel="noopener">✓ No Drive</a>`:`<button class="btn ghost" data-dr="${i}">☁ Drive</button>`):''}</span></div>`).join('')}
     <p class="note">${share?'“Partilhar” abre o Gmail/Outlook diretamente.':'Depois de guardar, o PDF fica em Transferências — anexe-o no Gmail/Outlook.'}</p>
    </div>
   </main>`;
@@ -1500,6 +1502,10 @@ function renderExport(){
   document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>previewPDF(EX.results[+b.dataset.pv]));
   document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const r=EX.results[+b.dataset.sv];saveFile(r.name,r.blob);});
   document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=EX.results[+b.dataset.sh];shareFile(r.name,r.blob);});
+  document.querySelectorAll('[data-dr]').forEach(b=>b.onclick=async()=>{const r=EX.results[+b.dataset.dr];b.disabled=true;b.textContent='A enviar…';
+    try{r.drive=await pdfParaDrive(r.name,r.blob);toast('PDF guardado em Aplicações/Kairos/PDF exportados.');}
+    catch(e){toast(e&&e.code==='quota'?'O Google Drive está cheio.':'Sem rede ou sem ligação ao Drive: toque no botão do Drive, lá em cima, e tente outra vez.',5000);}
+    renderExport();});
   const bz=$('#bZip');if(bz)bz.onclick=async()=>{bz.disabled=true;bz.textContent='A preparar…';
     const z=await makeZip(EX.results.map(r=>({name:r.name,data:r.blob})));
     await saveFile('Relatorios_'+safeName(o.nome)+'_'+dayKey(Date.now())+'.zip',z);renderExport();};
@@ -1658,8 +1664,10 @@ $('#inZip').onchange=async e=>{
 /* ============================================================
    Sincronização com o Google Drive (pasta Aplicações/Kairos)
    Tudo fica primeiro neste aparelho (IndexedDB); quando há rede,
-   os dados vão para kairos-dados.json e as fotos para uma
-   subpasta por obra. Acesso só aos ficheiros criados pela app (drive.file).
+   os dados vão para Dados/kairos-dados.json, as fotos do relatório
+   para Imagens/<obra>, as originais para Originais/<obra> (só em Wi-Fi)
+   e os PDF que se pedirem para PDF exportados.
+   Acesso só aos ficheiros criados pela app (drive.file).
    ============================================================ */
 const GCLIENT='67327289741-75h2v712cbhdjgdudasm66o637ilgsa8.apps.googleusercontent.com';
 const GSCOPE='https://www.googleapis.com/auth/drive.file';
@@ -1731,24 +1739,39 @@ async function gfolder(name,parent,props){
   return (await gjson(GAPI+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(Object.assign({name,mimeType:FOLDER,parents:[parent]},props?{appProperties:props}:{}))})).id;
 }
-/* Aplicações/Kairos (confirmada uma vez por sessão) e uma pasta por obra */
+/* Aplicações/Kairos com Dados, Imagens, Originais e PDF exportados (como o Caderno);
+   em Imagens e em Originais há uma subpasta por obra. Confirmada uma vez por sessão. */
 async function pastas(){
-  if(!SY.ids)SY.ids=(await kvGet('drvIds'))||{obras:{}};
+  if(!SY.ids)SY.ids=await kvGet('drvIds');
   if(!SY.idsOk){
-    if(SY.ids.kairos){try{if((await gjson(GAPI+'/'+SY.ids.kairos+'?fields=trashed')).trashed)SY.ids={obras:{}};}catch(e){if(e.code!=='404')throw e;SY.ids={obras:{}};}}
-    if(!SY.ids.kairos){const app=await gfolder('Aplicações','root');SY.ids={app,kairos:await gfolder('Kairos',app),obras:{}};}
+    if(SY.ids&&!SY.ids.dados)SY.ids=null; // estrutura antiga
+    if(SY.ids){try{if((await gjson(GAPI+'/'+SY.ids.kairos+'?fields=trashed')).trashed)SY.ids=null;}catch(e){if(e.code!=='404')throw e;SY.ids=null;}}
+    if(!SY.ids){const app=await gfolder('Aplicações','root'),kairos=await gfolder('Kairos',app);
+      SY.ids={kairos,dados:await gfolder('Dados',kairos),img:await gfolder('Imagens',kairos),orig:await gfolder('Originais',kairos),pdf:await gfolder('PDF exportados',kairos),obras:{},origs:{}};
+      await arrumar(SY.ids);}
     SY.idsOk=true;kvSet('drvIds',SY.ids);}
   return SY.ids;
 }
-async function pastaObra(obraId){
-  const ids=await pastas();if(ids.obras[obraId])return ids.obras[obraId];
-  const o=obraAny(obraId);ids.obras[obraId]=await gfolder(o?o.nome:'Obra',ids.kairos,{kobra:obraId});kvSet('drvIds',ids);return ids.obras[obraId];
+/* estrutura antiga (dados e pastas das obras soltos em Aplicações/Kairos): passa-os para Dados e Imagens */
+async function arrumar(ids){
+  const mv=(id,to)=>gfetch(GAPI+'/'+id+'?addParents='+to+'&removeParents='+ids.kairos+'&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'});
+  let pt='';
+  do{const r=await gjson(GAPI+'?pageSize=200&spaces=drive&fields=nextPageToken,files(id,mimeType,appProperties)&q='+encodeURIComponent(`${qs(ids.kairos)} in parents and trashed=false`)+(pt?'&pageToken='+encodeURIComponent(pt):''));
+    for(const f of r.files||[]){const ap=f.appProperties||{};
+      if(ap.kairos==='dados')await mv(f.id,ids.dados);
+      else if(f.mimeType===FOLDER&&ap.kobra){await mv(f.id,ids.img);ids.obras[ap.kobra]=f.id;}}
+    pt=r.nextPageToken||'';}while(pt);
+}
+/* subpasta da obra em Imagens (fotos do relatório) ou em Originais */
+async function pastaObra(obraId,orig){
+  const ids=await pastas(),m=orig?ids.origs:ids.obras;if(m[obraId])return m[obraId];
+  const o=obraAny(obraId);m[obraId]=await gfolder(o?o.nome:'Obra',orig?ids.orig:ids.img,{kobra:obraId});kvSet('drvIds',ids);return m[obraId];
 }
 async function dataFile(){
   if(SY.fileOk)return SY.fileId;
   const prev=SY.fileId;let id=prev;
   if(id){try{if((await gjson(GAPI+'/'+id+'?fields=trashed')).trashed)id=null;}catch(e){if(e.code!=='404')throw e;id=null;}}
-  if(!id){const ids=await pastas();const f=await gfind(`${qs(ids.kairos)} in parents and appProperties has { key='kairos' and value='dados' }`);id=f.length?f[0].id:null;}
+  if(!id){const ids=await pastas();const f=await gfind(`${qs(ids.dados)} in parents and appProperties has { key='kairos' and value='dados' }`);id=f.length?f[0].id:null;}
   if(prev&&id!==prev)SY.relink=true; // o ficheiro de dados mudou: não apagar nada localmente e voltar a enviar tudo
   SY.fileId=id;SY.fileOk=true;kvSet('drvFile',id);return id;
 }
@@ -1795,7 +1818,7 @@ async function initSync(){
 }
 
 /* ---------- Receber do Drive ---------- */
-function sameFoto(l,r){return l.nota===(r.nota||'')&&l.a===r.a;}
+function sameFoto(l,r){return l.nota===(r.nota||'')&&l.a===r.a&&(!r.ao||l.ao===r.ao);}
 async function onRemote(rem,confirmed){
   SY.remote=rem;let changed=false;
   {const c=rem.get('cfg');if(c&&c.tipo==='cfg'&&!SY.dirty.has('cfg')){let ch=false;for(const k of CFG_SYNC)if(c[k]!==undefined&&S.cfg[k]!==c[k]){S.cfg[k]=c[k];ch=true;}if(ch){dbPut('kv',S.cfg,'cfg').catch(()=>{});}}}
@@ -1822,11 +1845,11 @@ async function onRemote(rem,confirmed){
     const ids=new Set();
     for(const r of (d.fotos||[])){ids.add(r.id);if(SY.tomb.has('f:'+r.id))continue;
       const l=fotoAny(r.id);
-      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',a:r.a};
+      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',a:r.a};if(r.ao)m.ao=r.ao;
         if(r.del){m.del=r.del;if(r.grp)m.grp=r.grp;S.bin.fotos.push(m);}else S.fotos.push(m);await dbPut('fotos',m);changed=true;}
-      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';if(r.a)l.a=r.a;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
+      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';if(r.a)l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
       else if(!SY.dirty.has(k)){
-        if(!sameFoto(l,r)){l.nota=r.nota||'';if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;await dbPut('fotos',l);changed=true;}
+        if(!sameFoto(l,r)){l.nota=r.nota||'';if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
         if(await syncDel('fotos',l,r))changed=true;}}
     if(confirmed&&!SY.dirty.has(k)){ // fotos apagadas de vez noutro aparelho
       for(const l of allFotos().filter(x=>x.fracaoId===id&&x.a&&!ids.has(x.id)&&!allRem.has(x.id))){await removeLocalAny(l.id);changed=true;}}
@@ -1865,7 +1888,7 @@ async function pushObra(o){
 async function pushFr(fr){const k='fr_'+fr.id;const rem=SY.remote.get(k);
   const map=new Map();
   ((rem&&rem.fotos)||[]).forEach(r=>{if(SY.tomb.has('f:'+r.id))return;const l=fotoAny(r.id);if(l&&l.fracaoId!==fr.id)return;map.set(r.id,r);});
-  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,del:f.del||0,grp:f.grp||''}));
+  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',del:f.del||0,grp:f.grp||''}));
   setDoc(k,{tipo:'fr',obraId:fr.obraId,nome:fr.nome,notas:fr.notas||'',notasEm:fr.notasEm||0,criado:fr.criado||Date.now(),del:fr.del||0,grp:fr.grp||'',fotos:[...map.values()].sort((a,b)=>a.ts-b.ts)});
   fr.sync=true;await dbPut('fracoes',fr);}
 async function flushFrs(){
@@ -1887,7 +1910,7 @@ async function writeDocs(){
   if(SY.fileId){
     if((await gjson(GAPI+'/'+SY.fileId+'?fields=version')).version!==SY.remoteVer)return false;
     r=await gjson(GUP+'/'+SY.fileId+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':'application/json'},body});}
-  else{const ids=await pastas();r=await gcreate({name:'kairos-dados.json',mimeType:'application/json',parents:[ids.kairos],appProperties:{kairos:'dados'}},body);SY.fileId=r.id;kvSet('drvFile',r.id);}
+  else{const ids=await pastas();r=await gcreate({name:'kairos-dados.json',mimeType:'application/json',parents:[ids.dados],appProperties:{kairos:'dados'}},body);SY.fileId=r.id;kvSet('drvFile',r.id);}
   SY.remoteVer=r.version;SY.docsChanged=false;SY.unsaved.clear();
   if(SY.delq.some(it=>it.doc)){SY.delq.forEach(it=>{delete it.doc;});SY.delq=SY.delq.filter(it=>it.asset);kvSet('delq',SY.delq);}
   return true;
@@ -1898,6 +1921,17 @@ async function uploadFoto(f,b){
   return (await gcreate({name:safeName(fr?fr.nome:'Local')+'_'+f.id+'.jpg',parents:[await pastaObra(f.obraId)],appProperties:{kairos:'foto',fid:f.id}},
     b.type==='image/jpeg'?b:new Blob([b],{type:'image/jpeg'}))).id;
 }
+async function pdfParaDrive(name,blob){
+  if(SY.state!=='on'||!tokOK()||!navigator.onLine)throw {code:'offline'};
+  const ids=await pastas();const r=await gcreate({name,parents:[ids.pdf]},new Blob([blob],{type:'application/pdf'}));
+  return 'https://drive.google.com/file/d/'+encodeURIComponent(r.id)+'/view';
+}
+async function uploadOrig(f,b){
+  const fr=fracAny(f.fracaoId),ext=/png/.test(b.type)?'.png':/webp/.test(b.type)?'.webp':'.jpg';
+  return (await gcreate({name:safeName(fr?fr.nome:'Local')+'_'+f.id+ext,parents:[await pastaObra(f.obraId,true)],appProperties:{kairos:'orig',fid:f.id}},b)).id;
+}
+/* os originais (pesados) só seguem em Wi-Fi, para não gastar os dados móveis */
+const dadosMoveis=()=>{const c=navigator.connection;return !!(c&&c.type==='cellular');};
 async function syncLoop(){
   if(SY.busy)return;
   if(SY.state!=='on'||!navigator.onLine||!tokOK())return setSyncState();
@@ -1910,6 +1944,11 @@ async function syncLoop(){
       const b=await getBlob(f.id);if(!b)continue;
       f.a=await uploadFoto(f,b);await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);setSyncState();
       if(++n%8===0){await flushFrs();await commit();}}
+    if(!dadosMoveis()){let k=0;
+      for(const f of allFotos().filter(f=>f.a&&!f.ao&&f.oType).sort((a,b)=>a.ts-b.ts)){
+        const b=await getBlob(f.id+'_o');if(!b)continue;
+        f.ao=await uploadOrig(f,b);await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);
+        if(++k%4===0){await flushFrs();await commit();}}}
     // fotos apagadas de vez: vão para o lixo do Drive (só depois de todas as fotos estarem enviadas)
     if(!allFotos().some(f=>!f.a)&&SY.delq.some(it=>it.asset)){
       for(const it of SY.delq.filter(x=>x.asset)){
