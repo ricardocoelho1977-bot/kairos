@@ -1,7 +1,6 @@
 /* Caderno: guarda a app no aparelho para abrir sem rede.
-   A página vem da rede quando há ligação (assim recebe as correções) e,
-   sem rede ou com rede muito fraca, da cópia guardada. */
-const CACHE = 'caderno-v1';
+   Abre sempre da cópia guardada e atualiza-a em segundo plano. */
+const CACHE = 'caderno-v2';
 const APP = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 // bibliotecas para exportar e importar PDF (guardadas para funcionarem sem rede)
 const LIBS = [
@@ -24,15 +23,18 @@ self.addEventListener('activate', e => {
 
 const BASE = new URL('./', self.location).pathname;
 
-function fromNetwork(req, key, ms) {
-  return new Promise((res, rej) => {
-    const t = setTimeout(() => rej(new Error('lento')), ms);
-    fetch(req).then(r => {
-      clearTimeout(t);
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
-      res(r);
-    }, err => { clearTimeout(t); rej(err); });
+// a própria app abre logo da cópia guardada (rápido, mesmo com rede fraca);
+// em segundo plano vai buscar a versão nova e, se mudou, avisa a página
+function appShell(e, key) {
+  const net = fetch(e.request, { cache: 'no-cache' }).then(async r => {
+    if (!r.ok) return r;
+    const c = await caches.open(CACHE), old = await c.match(key), txt = await r.clone().text();
+    await c.put(key, r.clone());
+    if (old && (await old.text()) !== txt) (await self.clients.matchAll()).forEach(cl => cl.postMessage('nova-versao'));
+    return r;
   });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(caches.match(key).then(hit => hit || net));
 }
 
 self.addEventListener('fetch', e => {
@@ -42,11 +44,7 @@ self.addEventListener('fetch', e => {
 
   if (url.origin === location.origin) {
     if (!url.pathname.startsWith(BASE)) return;
-    // a própria app: rede primeiro (até 4 s), depois a cópia guardada
-    if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') {
-      e.respondWith(fromNetwork(req, BASE + 'index.html', 4000).catch(() => caches.match(BASE + 'index.html')));
-      return;
-    }
+    if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') return appShell(e, BASE + 'index.html');
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
     return;
   }

@@ -732,7 +732,10 @@ $('#addPage').onclick=()=>{newPage();showPage(pages.length-1,1)};
 $('#back').onclick=()=>{finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
 $('#title').onclick=()=>editNb(cur);
 const stat=t=>{$('#stat').textContent=t};
-let tt;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,4500)}
+let tt;function toast(t,ms=4500,act){const el=$('#toast');el.textContent=t;el.hidden=false;
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act.label;b.style.cssText='margin-left:12px;background:none;border:0;color:#ffb27a;font-weight:700;font-size:14px;cursor:pointer;padding:4px';
+    b.onclick=()=>{el.hidden=true;act.fn()};el.append(b)}
+  clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,ms)}
 
 /* ---------- library ---------- */
 const FCOLS=['#3b6e8f','#c25b3f','#5a7d3a','#8a5a9e','#b38420','#4a4f55'];
@@ -839,7 +842,9 @@ $('#fBak').onchange=async e=>{const file=e.target.files[0];if(!file)return;shelf
   try{idb=await idbOpen()}catch(e){shelf('Este navegador não deixa guardar cadernos neste aparelho.');return}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
   await initSync();loadLib()})();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // o Caderno abre da cópia do aparelho; se entretanto chegou uma versão nova, oferece-a
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nova-versao')toast('Há uma versão nova do Caderno.',20000,{label:'Atualizar',fn:()=>{if(editing)finishEdit();flush();setTimeout(()=>location.reload(),300)}})});}
 }
 </script>
 </body>
