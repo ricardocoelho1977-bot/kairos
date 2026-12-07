@@ -69,8 +69,7 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .pt-circ{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Ccircle cx='28' cy='28' r='20' fill='none' stroke='%23fff' stroke-opacity='.32' stroke-width='3'/%3E%3C/svg%3E")}
 .pv{width:46px;height:60px;border-radius:3px 8px 8px 3px;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line-2),inset 6px 0 0 #0002}
 .pv.on{box-shadow:0 0 0 3px var(--accent),inset 6px 0 0 #0002}
-.cover.lg .meta{right:56px}
-.cover .lga{position:absolute;right:10px;bottom:10px;width:38px;height:auto;opacity:.95}
+.cover .lga{position:absolute;left:26px;bottom:56px;width:min(62%,120px);height:auto}
 .cover .lbl{display:block;background:#fff;color:#17212b;border-radius:3px;padding:8px 10px;font:700 18px/1.15 var(--f-head);overflow-wrap:anywhere}
 .cover .meta{position:absolute;left:26px;right:10px;bottom:12px;font-size:13px;opacity:.95}
 .more{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#0004;color:#fff;font-size:18px;line-height:1}
@@ -1049,7 +1048,7 @@ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const tagsOf=n=>Array.isArray(n.tags)?[...new Set(n.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,24)))].slice(0,10):[];
 const allTags=()=>[...new Set(nbs.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b,'pt'));
 let q='',qTag='';
-const coverHTML=(n,where)=>`<div class="book"><button class="cover${ptCls(n.pat)}${n.logo?' lg':''}" data-open="${esc(n.id)}" style="background-color:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span>${tagsOf(n).length?`<span class="tgs">${tagsOf(n).map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''}${where?`<span class="where">${esc(fdLabel(n.folder)||'Estante principal')}</span>`:''}${n.logo?'<img class="lga" src="anteros.png" alt="Anteros" width="38" height="45">':''}<span class="meta">${n.size==='a5'?'A5':'A4'} · ${+n.pages||1} ${(+n.pages||1)===1?'folha':'folhas'} · ${esc(new Date(+n.updated||Date.now()).toLocaleDateString('pt-PT'))}</span></button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`;
+const coverHTML=(n,where)=>`<div class="book"><button class="cover${ptCls(n.pat)}" data-open="${esc(n.id)}" style="background-color:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span>${tagsOf(n).length?`<span class="tgs">${tagsOf(n).map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''}${where?`<span class="where">${esc(fdLabel(n.folder)||'Estante principal')}</span>`:''}${n.logo?'<img class="lga" src="anteros.png" alt="Anteros" width="120" height="23">':''}<span class="meta">${n.size==='a5'?'A5':'A4'} · ${+n.pages||1} ${(+n.pages||1)===1?'folha':'folhas'} · ${esc(new Date(+n.updated||Date.now()).toLocaleDateString('pt-PT'))}</span></button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`;
 function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   const path=fdPath(curFd);
   const up=path.length>1?path[path.length-2].id:'',here_=path[path.length-1];
