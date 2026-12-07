@@ -154,6 +154,21 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 .big{display:flex;flex-direction:column;gap:10px}
 .big button{min-height:56px;border-radius:6px;border:1px solid var(--line-2);background:var(--card);text-align:left;padding:0 16px;font-weight:600}
 .big button:hover{border-color:var(--accent)}
+/* pesquisa e etiquetas na estante */
+.find input{width:100%;max-width:560px;min-height:48px;border:1px solid var(--line-2);border-radius:6px;padding:0 14px;background:var(--card);color:var(--ink);font-size:16px}
+.find input:focus{border-color:var(--accent);outline:2px solid var(--accent-soft);outline-offset:0}
+.tagbar{margin:12px 0 18px}.tagbar:empty{display:none}
+.cover .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.cover .tgs i{font-style:normal;font-size:12px;background:#ffffffe6;color:#17212b;border-radius:999px;padding:1px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover .where{display:block;font-size:12px;margin-top:6px;opacity:.95;overflow-wrap:anywhere}
+/* gravações de áudio em cima da folha */
+.au{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 8px;border-radius:999px;border:2px solid var(--accent);background:#fff;color:#17212b;font:600 14px/1 var(--f-body);font-variant-numeric:tabular-nums;box-shadow:0 4px 10px -6px #0008;touch-action:none}
+.au svg{width:22px;height:22px;fill:var(--accent);stroke:none}
+.au.on{background:#fde8d6}
+.recbar{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px -8px #000a}
+.recbar i{width:12px;height:12px;border-radius:50%;background:#e5484d;animation:rec 1s infinite}
+@keyframes rec{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.recbar i{animation:none}}
+.recbar button{min-height:40px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;padding:0 16px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:6px;font-size:14px;z-index:30;max-width:90vw;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 @media(max-width:600px){
   header.top{gap:6px;padding:6px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}.sync{max-width:40vw;padding:6px 10px}
@@ -170,6 +185,8 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
   <header class="top" id="libTop"></header>
   <main>
     <div class="libacts"><button type="button" class="primary" id="newNb">+ Novo caderno</button><button type="button" class="btn" id="newFd">+ Nova pasta</button><button type="button" class="btn" id="impNb">Importar PDF</button><button type="button" class="btn" id="impBak">Importar cópia</button></div>
+    <div class="find"><input type="search" id="q" placeholder="Pesquisar por nome, pasta ou etiqueta…" aria-label="Pesquisar cadernos" autocomplete="off"></div>
+    <div class="chips tagbar" id="tagbar"></div>
     <p class="note" id="libNote" hidden></p>
     <div id="folders" class="folders"></div>
     <div id="shelf" class="shelf"></div>
@@ -191,9 +208,9 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
       <button type="button" class="tb tool" data-tool="text" aria-label="Texto" title="Texto (teclado)"><svg viewBox="0 0 24 24"><path class="ink" d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6" stroke-width="2.4"/></svg></button>
       <button type="button" class="tb tool" data-tool="lasso" aria-label="Laço: selecionar e mover" title="Laço: rodeia para selecionar e mover"><svg viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 2.6 8.5 5.8S17 15 12 15 3.5 12.5 3.5 9.3 7 3.5 12 3.5z" stroke="#e8741c" stroke-width="2" stroke-dasharray="3 2.4" fill="#e8741c22"/><path d="M7.5 14c-1.2 2 0 4 2 4s2.2 1.8 1 3.2" stroke="#e8741c" stroke-width="2"/></svg></button>
       <button type="button" class="tb tool" data-tool="sel" title="Mover fotos e textos" aria-label="Mover fotos e textos"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="#1c8a4a" stroke="#136338" stroke-width="1.2"/></svg></button>
-      <span class="sep"></span><span id="colors" class="grp"></span><span id="sizes" class="grp"></span>
+      <span class="sep"></span><span id="kinds" class="grp"></span><span id="colors" class="grp"></span><span id="sizes" class="grp"></span>
       </div>
-      <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button></div>
+      <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button><button type="button" class="tb" id="rec" title="Gravar áudio nesta folha"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Áudio</span></button></div>
       <div class="pan" data-pan="fol" hidden><select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select><select class="tb" id="paper" aria-label="Tipo de folha"></select><button type="button" class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button><span class="sep"></span><button type="button" class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button><button type="button" class="tb zl" id="zoomL" title="Voltar a 100%">100%</button><button type="button" class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button></div>
       <div class="pan" data-pan="fic" hidden><button type="button" class="tb" id="origs" title="Fotos e PDFs originais (Google Drive)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Originais</span></button><button type="button" class="tb" id="exp" title="Exportar PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Exportar</span></button></div>
       <div class="b2r"><span class="stat" id="stat"></span><button type="button" class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button><button type="button" class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button></div>
@@ -207,6 +224,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fBak" accept=".json,application/json" hidden>
 <div class="modal" id="dlg" hidden><form class="card" id="dlgForm" role="dialog" aria-modal="true"></form></div>
+<div class="recbar" id="recbar" role="status" hidden><i></i><span id="recT">A gravar 0:00</span><button type="button" id="recStop">Parar e guardar</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -219,17 +237,19 @@ const HLS=['#ffe14d','#7ef0a8','#ff9ecf','#7cc8ff'];
 const CN={'#1b1f23':'Preto','#1f4fd1':'Azul','#d6342c':'Vermelho','#1c8a4a':'Verde','#8a3ffc':'Roxo','#ffe14d':'Amarelo','#7ef0a8':'Verde','#ff9ecf':'Rosa','#7cc8ff':'Azul','#ff6f59':'Coral','#2f6f62':'Verde-escuro','#3b5bdb':'Azul','#e0a526':'Mostarda','#7b4fb0':'Roxo','#2b2d31':'Grafite','#3b6e8f':'Azul-petróleo','#c25b3f':'Tijolo','#5a7d3a':'Verde-oliva','#8a5a9e':'Lilás','#b38420':'Ocre','#4a4f55':'Cinzento'};
 const cn=c=>CN[c]||c;
 const SIZES={pen:[2,3.5,6],hl:[16,24,34],eraser:[10,22,40],text:[22,28,40]};
+const PTYPES={p:'Esferográfica',l:'Lápis',f:'Feltro',t:'Tinteiro'},EMODES={s:'Traço inteiro',a:'Só uma parte'};
 const PAPERS={blank:'Branca',grid:'Quadrículas 5 mm',lines:'Linhas 8 mm',dots:'Pontos'};
 const SIZESP={a4:'A4',a5:'A5'};
 const sf=()=>cur&&cur.size==='a5'?1.42:1;
 const COVERS=['#ff6f59','#2f6f62','#3b5bdb','#e0a526','#7b4fb0','#2b2d31'];
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 let nbs=[],fds=[],curFd='',cur=null,pages=[],sel=null,lsel=null,editing=null;
+let penT='p',erM='s',penAt=0;try{penT=PTYPES[localStorage.getItem('caderno-caneta')]?localStorage.getItem('caderno-caneta'):'p';erM=localStorage.getItem('caderno-borracha')==='a'?'a':'s'}catch(e){}
 let tool='pen',col={pen:PENS[0],hl:HLS[0],text:PENS[0]},szi={pen:1,hl:1,eraser:1,text:1},finger=false;
 const TH={};
 let undo=[],redo=[],act=null,pan=null;
 const DRV={},IMG={};
-const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d');
+const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d',{desynchronized:true});
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_.:~@+-]{1,200}$/.test(v);
 const okUrl=v=>typeof v==='string'&&/^https:\/\//.test(v)?v:'';
@@ -459,11 +479,12 @@ addEventListener('beforeunload',e=>{if(editing)finishEdit();if(!busyN&&!Object.k
 function enc(arr){return arr.map(s=>{const P=s.pts,a=[];let lx=0,ly=0;for(let i=0;i<P.length;i+=3){const x=Math.round(P[i]*10),y=Math.round(P[i+1]*10);a.push((x-lx)+','+(y-ly)+','+P[i+2]);lx=x;ly=y}return s.t+'|'+s.c+'|'+s.w+'|'+a.join(';')+'|2'})}
 function dec(arr){if(!Array.isArray(arr))return[];return arr.map(str=>{if(typeof str!=='string')return null;const [t,c,w,d,v]=str.split('|');if(!/^#[0-9a-f]{6}$/i.test(c||''))return null;const dv=v==='2'?10:1;
   const pts=[];let lx=0,ly=0;for(const q of (d||'').split(';')){const [a,b,p]=q.split(',').map(Number);if(!isFinite(a)||!isFinite(b))continue;lx+=a;ly+=b;pts.push(lx/dv,ly/dv,isFinite(p)?p:5)}
-  return pts.length?{t:t==='h'?'h':'p',c,w:Math.min(60,Math.max(.5,+w||3)),pts}:null}).filter(Boolean)}
+  return pts.length?{t:/^[phlft]$/.test(t)?t:'p',c,w:Math.min(60,Math.max(.5,+w||3)),pts}:null}).filter(Boolean)}
 const sanD=d=>d&&typeof d==='object'?{id:okId(d.id)?d.id:'',url:okUrl(d.url),nm:String(d.nm||'').slice(0,200)}:null;
 const sanIm=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,0),y:num(o.y,0),w:Math.max(20,num(o.w,300)),h:Math.max(20,num(o.h,300)),nm:String(o.nm||'foto').slice(0,200),d:sanD(o.d),o:okId(o.o)?o.o:''})):[];
 const sanBg=b=>b&&okId(b.a)?{a:b.a,w:Math.max(1,num(b.w,PW)),h:Math.max(1,num(b.h,PH))}:null;
 const sanTx=a=>Array.isArray(a)?a.filter(o=>o&&typeof o.t==='string').map(o=>({id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),t:o.t.slice(0,8000),c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:'#1b1f23',fs:Math.min(80,Math.max(10,num(o.fs,30)))})):[];
+const sanAu=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,PW-220),y:num(o.y,30),d:Math.max(0,num(o.d,0)),at:num(o.at,0)})):[];
 const sanPdfs=a=>Array.isArray(a)?a.map(o=>({nm:String(o&&o.nm||'PDF').slice(0,200),d:sanD(o&&o.d),o:o&&okId(o.o)?o.o:''})):[];
 
 /* ---------- images ---------- */
@@ -482,18 +503,21 @@ function paper(ctx,k,type){const f=sf();ctx.setTransform(1,0,0,1,0,0);ctx.global
   else if(type==='dots'){ctx.fillStyle='#aab6c4';const oy=((hmm%5)/2)*mm;for(let x=g;x<PW;x+=g)for(let y=oy+g;y<PH;y+=g){ctx.beginPath();ctx.arc(x,y,.3*mm,0,7);ctx.fill()}}}
 function stroke(ctx,s){const P=s.pts,n=P.length/3;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineCap='round';ctx.lineJoin='round';
   if(s.t==='h'){ctx.globalAlpha=.4;ctx.globalCompositeOperation='multiply';ctx.lineWidth=s.w;ctx.beginPath();ctx.moveTo(P[0],P[1]);for(let i=1;i<n-1;i++)ctx.quadraticCurveTo(P[i*3],P[i*3+1],(P[i*3]+P[i*3+3])/2,(P[i*3+1]+P[i*3+4])/2);ctx.lineTo(P[n*3-3]+(n===1?.5:0),P[n*3-2]);ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return}
-  const W=p=>s.w*(.45+p/9*.95)/2;
-  if(n===1){ctx.beginPath();ctx.arc(P[0],P[1],W(P[2]),0,7);ctx.fill();return}
+  // esferográfica e tinteiro: a pressão engrossa; feltro: grossura certa; lápis: fino e mais claro
+  const W=s.t==='f'?()=>s.w*.55:s.t==='l'?p=>s.w*(.3+p/9*.4)/2:p=>s.w*(.45+p/9*.95)/2;
+  if(s.t==='l')ctx.globalAlpha=.72;
+  if(n===1){ctx.beginPath();ctx.arc(P[0],P[1],W(P[2]),0,7);ctx.fill();ctx.globalAlpha=1;return}
   const X=[],Y=[],R=[];let pw=P[2];
   for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),e=i===0||i===n-1;
     X.push(e?P[i*3]:(P[a*3]+2*P[i*3]+P[b*3])/4);Y.push(e?P[i*3+1]:(P[a*3+1]+2*P[i*3+1]+P[b*3+1])/4);pw+=(P[i*3+2]-pw)*.3;R.push(W(pw))}
   const Lx=[],Ly=[],Rx=[],Ry=[],ang=[];
   for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=X[b]-X[a],dy=Y[b]-Y[a],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
+    if(s.t==='t')R[i]*=.25+1.1*Math.abs(Math.sin(Math.atan2(dy,dx)-Math.PI/4)); // bico de tinteiro a 45°
     Lx.push(X[i]+nx*R[i]);Ly.push(Y[i]+ny*R[i]);Rx.push(X[i]-nx*R[i]);Ry.push(Y[i]-ny*R[i]);ang.push(Math.atan2(ny,nx))}
   const side=(Ax,Ay,dir)=>{const idx=dir>0?[...Array(n).keys()]:[...Array(n).keys()].reverse();ctx.lineTo(Ax[idx[0]],Ay[idx[0]]);
     for(let j=1;j<n-1;j++){const i=idx[j],k=idx[j+1];ctx.quadraticCurveTo(Ax[i],Ay[i],(Ax[i]+Ax[k])/2,(Ay[i]+Ay[k])/2)}ctx.lineTo(Ax[idx[n-1]],Ay[idx[n-1]])};
   ctx.beginPath();ctx.moveTo(Lx[0],Ly[0]);side(Lx,Ly,1);ctx.arc(X[n-1],Y[n-1],R[n-1],ang[n-1],ang[n-1]-Math.PI,true);
-  side(Rx,Ry,-1);ctx.arc(X[0],Y[0],R[0],ang[0]-Math.PI,ang[0]-2*Math.PI,true);ctx.closePath();ctx.fill()}
+  side(Rx,Ry,-1);ctx.arc(X[0],Y[0],R[0],ang[0]-Math.PI,ang[0]-2*Math.PI,true);ctx.closePath();ctx.fill();ctx.globalAlpha=1}
 function render(ctx,k,p,ui){paper(ctx,k,p.bg?'blank':cur.paper);
   if(p.bg){const im=getImg(p.bg.a);if(im){const r=Math.min(PW/p.bg.w,PH/p.bg.h),w=p.bg.w*r,h=p.bg.h*r;ctx.drawImage(im,(PW-w)/2,(PH-h)/2,w,h)}}
   for(const it of p.items){const im=getImg(it.a);if(im)ctx.drawImage(im,it.x,it.y,it.w,it.h);else{ctx.fillStyle='#eef1f4';ctx.fillRect(it.x,it.y,it.w,it.h)}
@@ -537,11 +561,11 @@ pagesEl.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey){if(Z<=1.01&&Math
 function addPage(d,at){const n=at==null?pages.length:at,wrap=document.createElement('div');wrap.className='page';const cv=document.createElement('canvas');wrap.appendChild(cv);
   const lab=document.createElement('div');lab.className='pn';lab.innerHTML='<span></span><button type="button" data-ins>+ Folha a seguir</button><button type="button" data-delp>Apagar folha</button>';
   const nextP=pages[n];wrap.hidden=true;if(nextP)pagesEl.insertBefore(wrap,nextP.wrap);else pagesEl.append(wrap);
-  const p={n,strokes:d?dec(d.s):[],items:d?sanIm(d.im):[],texts:d?sanTx(d.tx):[],bg:d?sanBg(d.bg):null,wrap,cv,ctx:cv.getContext('2d'),k:1,vis:false,lab};pages.splice(n,0,p);if(at!=null)renumber();else lab.firstChild.textContent='Folha '+(n+1);io.observe(wrap);
+  const p={n,strokes:d?dec(d.s):[],items:d?sanIm(d.im):[],texts:d?sanTx(d.tx):[],au:d?sanAu(d.au):[],bg:d?sanBg(d.bg):null,wrap,cv,ctx:cv.getContext('2d'),k:1,vis:false,lab};pages.splice(n,0,p);if(at!=null)renumber();else lab.firstChild.textContent='Folha '+(n+1);io.observe(wrap);
   lab.querySelector('[data-ins]').onclick=()=>insertAfter(p);lab.querySelector('[data-delp]').onclick=()=>delPage(p);
   p.items.forEach(i=>{if(i.d)DRV[i.id]=i.d});
   cv.addEventListener('pointerdown',e=>down(p,e));cv.addEventListener('pointermove',e=>move(p,e));cv.addEventListener('pointerup',e=>up(p,e));cv.addEventListener('pointercancel',e=>up(p,e));
-  sizePage(p,pageW());return p}
+  auUI(p);sizePage(p,pageW());return p}
 let lastW=0;const ro=new ResizeObserver(()=>{if(!cur)return;const w=pageW();if(Math.abs(w-lastW)<2)return;lastW=w;pages.forEach(p=>sizePage(p,w));placeSel()});ro.observe(pagesEl);
 function newPage(){const p=addPage(null);savePage(p);saveMeta();return p}
 function renumber(){pages.forEach((q,i)=>{q.n=i;q.lab.firstChild.textContent='Folha '+(i+1)});navUpd()}
@@ -553,7 +577,7 @@ function delPage(p){if(pages.length<2){toast('O caderno precisa de pelo menos um
     for(let j=i;j<pages.length;j++)savePage(pages[j]);if(T[lastId]){clearTimeout(T[lastId].t);delete T[lastId]}write(lastId,()=>null);saveMeta()};
   if(empty){go();return}
   dialog(`<h2>Apagar a folha ${pages.indexOf(p)+1}?</h2><p>A escrita, os textos e as fotos desta folha desaparecem do caderno. Os originais no Google Drive ficam lá.</p><div class="acts"><button type="button" class="ghost" data-x>Cancelar</button><button class="ghost danger">Apagar folha</button></div>`,(f,close)=>{f.onsubmit=e=>{e.preventDefault();close();go()}})}
-function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,bg:p.bg}))}
+function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,au:p.au,bg:p.bg}))}
 function saveMeta(){cur.pages=pages.length;cur.updated=Date.now();const m=Object.assign({},cur);delete m.id;later('nb_'+cur.id,()=>m,900)}
 function visiblePage(){return pages[cI]||pages[pages.length-1]}
 const snap=p=>({s:p.strokes.slice(),im:p.items.map(i=>Object.assign({},i)),tx:p.texts.map(t=>Object.assign({},t))});
@@ -580,6 +604,12 @@ function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew}=editing;ed
 const TP=new Map();let pinch=null;
 const tdist=()=>{const [a,b]=[...TP.values()];return{d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
 function down(p,e){
+  if(e.pointerType==='pen'){penAt=Date.now();
+    // a caneta manda: a mão que já estava pousada deixa de mexer a folha ou de riscar
+    if(pan){if(pages[cI])pages[cI].wrap.style.transform='';pan=null}pinch=null;TP.clear();
+    if(act&&!act.pen&&!act.mode&&!act.lasso){ov.remove();if(act.changed){act.p.strokes=act.before.s.slice();draw(act.p)}act=null}}
+  // rejeição da palma: enquanto a caneta escreve (e logo a seguir), os toques da mão são ignorados
+  else if(e.pointerType==='touch'&&(act&&act.pen||Date.now()-penAt<700)){e.preventDefault();return}
   if(e.pointerType==='touch'){TP.set(e.pointerId,{x:e.clientX,y:e.clientY,p});
     if(TP.size===2&&!(act&&act.pen)){e.preventDefault();p.cv.setPointerCapture(e.pointerId);
       if(act&&!act.mode){ov.remove();if(act.changed){act.p.strokes=act.before.s.slice();act.p.items=act.before.im;act.p.texts=act.before.tx;draw(act.p)}}
@@ -597,8 +627,8 @@ function down(p,e){
   if(tool==='text'&&e.pointerType!=='touch'){if(e.button>0)return;e.preventDefault();const [x,y]=pos(p,e);textAt(p,x,y);return}
   if(e.pointerType==='touch'&&(!finger||tool==='sel'||tool==='text')){startPan(p,e);return}
   if(tool==='sel'||e.button>0)return;e.preventDefault();p.cv.setPointerCapture(e.pointerId);const [x,y]=pos(p,e);
-  act={p,id:e.pointerId,before:snap(p),changed:false,pen:e.pointerType==='pen'};
-  if(tool==='eraser'){erase(p,x,y)}else{act.s={t:tool==='hl'?'h':'p',c:col[tool],w:+(SIZES[tool][szi[tool]]*sf()).toFixed(1),pts:[x,y,pr(e)]};
+  act={p,id:e.pointerId,before:snap(p),changed:false,pen:e.pointerType==='pen',hx:x,hy:y};
+  if(tool==='eraser'){erase(p,x,y)}else{act.s={t:tool==='hl'?'h':penT,c:col[tool],w:+(SIZES[tool][szi[tool]]*sf()).toFixed(1),pts:[x,y,pr(e)]};
     p.wrap.appendChild(ov);ov.width=p.cv.width;ov.height=p.cv.height;ov.style.width=p.cv.style.width;ov.style.height=p.cv.style.height;live()}}
 let draft=0;
 function move(p,e){
@@ -613,12 +643,20 @@ function move(p,e){
     else{shiftSel(x-act.lx,y-act.ly);act.lx=x;act.ly=y;act.changed=true;if(!draft)draft=requestAnimationFrame(()=>{draft=0;draw(p);placeSel()})}return}
   if(act.mode){const [x,y]=pos(p,e),it=act.it;if(act.mode==='move'){it.x=Math.max(-it.w+40,Math.min(PW-40,x-act.ox));it.y=Math.max(-(it.h||40)+40,Math.min(PH-40,y-act.oy))}else if(act.kind==='tx'){it.w=Math.max(80,x-it.x)}else{it.w=Math.max(60,x-it.x);it.h=it.w*act.ar}
     act.changed=true;if(!draft)draft=requestAnimationFrame(()=>{draft=0;draw(p);placeSel()});return}
+  if(act.pen)penAt=Date.now();
+  if(act.shape)return; // a forma já endireitou: fica como está até levantar a caneta
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
   for(const ev of (evs.length?evs:[e])){const [x,y]=pos(p,ev);
     if(tool==='eraser'){erase(p,x,y);continue}
     const P=act.s.pts,lx=P[P.length-3],ly=P[P.length-2];if(Math.hypot(x-lx,y-ly)<.6/Z)continue;P.push(x,y,pr(ev))}
-  if(tool!=='eraser')live()}
-let raf=0;function live(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!act||!act.s)return;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(act.p.k,0,0,act.p.k,0,0);stroke(oc,act.s)})}
+  if(tool==='eraser')return;
+  // previsão do traço (só no ecrã): o risco acompanha a caneta mais de perto
+  const pe=e.getPredictedEvents?e.getPredictedEvents():[];act.pred=pe.slice(0,3).flatMap(ev=>{const [x,y]=pos(p,ev);return[x,y,pr(ev)]});
+  // segurar a caneta parada no fim do traço endireita a forma
+  const [hx,hy]=pos(p,e);if(Math.hypot(hx-act.hx,hy-act.hy)>4/Z){act.hx=hx;act.hy=hy;clearTimeout(act.hold);const a=act;act.hold=setTimeout(()=>shapeNow(a),550)}
+  live()}
+function shapeNow(a){if(act!==a||!a.s||a.shape)return;const pts=recognize(a.s.pts,a.s.w);if(!pts)return;a.s.pts=pts;a.shape=true;a.pred=null;if(navigator.vibrate)navigator.vibrate(12);live()}
+let raf=0;function live(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!act||!act.s)return;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(act.p.k,0,0,act.p.k,0,0);stroke(oc,act.pred&&act.pred.length?Object.assign({},act.s,{pts:act.s.pts.concat(act.pred)}):act.s)})}
 function startPan(p,e){pan={id:e.pointerId,y:e.clientY,x:e.clientX,x0:e.clientX,y0:e.clientY,top:pagesEl.scrollTop,left:pagesEl.scrollLeft,tap:tool==='text',sw:false,t:Date.now()};p.cv.setPointerCapture(e.pointerId)}
 function up(p,e){
   if(e.pointerType==='touch'){TP.delete(e.pointerId);
@@ -627,20 +665,67 @@ function up(p,e){
     if(pn.sw){const dx=e.clientX-pn.x,fast=Math.abs(dx)/Math.max(1,Date.now()-pn.t)>.5;p.wrap.style.transition='transform .18s';p.wrap.style.transform='';setTimeout(()=>{p.wrap.style.transition=''},200);
       if(!pn.nos&&e.type==='pointerup'&&(Math.abs(dx)>90||(fast&&Math.abs(dx)>30)))turn(dx<0?1:-1);return}
     if(pn.tap&&e.type==='pointerup'&&Math.hypot(e.clientX-pn.x0,e.clientY-pn.y0)<10){const [x,y]=pos(p,e);textAt(p,x,y)}return}
-  if(!act||e.pointerId!==act.id)return;const a=act;act=null;
+  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.hold);if(a.pen)penAt=Date.now();
   if(a.lasso){if(a.lasso==='draw'){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();finishLasso(p,a.path)}
     else if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
   if(a.mode){if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
-  if(a.s){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();p.strokes.push(a.s);p.ctx.setTransform(p.k,0,0,p.k,0,0);stroke(p.ctx,a.s);a.changed=true}
+  if(a.s){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();
+    const gone=a.s.t!=='h'&&!a.shape?scribbled(p,a.s):null;
+    if(gone){p.strokes=p.strokes.filter(x=>!gone.has(x));draw(p);a.changed=true;toast('Apagado ao riscar por cima.',4500,{label:'Anular',fn:()=>hist(undo,redo)})}
+    else{p.strokes.push(a.s);p.ctx.setTransform(p.k,0,0,p.k,0,0);stroke(p.ctx,a.s);a.changed=true}}
   if(!a.changed)return;pushUndo(p,a.before);savePage(p);saveMeta();
   const last=p.n===pages.length-1,full=JSON.stringify(enc(p.strokes)).length>LIMIT;
   if(last&&(full||(a.s&&maxY(a.s)>PH*.82))){newPage();navUpd();if(!full)toast('Folha '+pages.length+' acrescentada: desliza para o lado para continuar.')}
   if(full)toast('Esta folha está cheia: continua na seguinte.')}
 const maxY=s=>{let m=0;for(let i=1;i<s.pts.length;i+=3)m=Math.max(m,s.pts[i]);return m};
-function erase(p,x,y){const r=SIZES.eraser[szi.eraser]*sf();let hit=false;
-  p.strokes=p.strokes.filter(s=>{const P=s.pts,rr=r+s.w/2;for(let i=0;i<P.length;i+=3){const ax=P[i],ay=P[i+1],bx=P[i+3]??ax,by=P[i+4]??ay,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
-      const t=L?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)):0;if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<rr){hit=true;return false}}return true});
-  if(hit){act.changed=true;draw(p)}}
+function erase(p,x,y){const r=SIZES.eraser[szi.eraser]*sf();let hit=false;const out=[];
+  for(const s of p.strokes){const P=s.pts,rr=r+s.w/2;
+    if(erM==='s'){let h=false;for(let i=0;i<P.length&&!h;i+=3){const ax=P[i],ay=P[i+1],bx=P[i+3]??ax,by=P[i+4]??ay,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+        const t=L?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)):0;h=Math.hypot(x-ax-t*dx,y-ay-t*dy)<rr}
+      if(h)hit=true;else out.push(s);continue}
+    // só uma parte: corta o traço onde a borracha passa e guarda os bocados que sobram
+    const Q=dense(P,Math.max(1,rr/3));let seg=[],cut=false;const parts=[];
+    for(let i=0;i<Q.length;i+=3){if(Math.hypot(Q[i]-x,Q[i+1]-y)<rr){cut=true;if(seg.length)parts.push(seg);seg=[]}else seg.push(Q[i],Q[i+1],Q[i+2])}
+    if(!cut){out.push(s);continue}hit=true;if(seg.length)parts.push(seg);
+    parts.forEach(q=>out.push({t:s.t,c:s.c,w:s.w,pts:q}))}
+  if(hit){p.strokes=out;act.changed=true;draw(p)}}
+// acrescenta pontos intermédios onde os pontos do traço estão afastados
+function dense(P,step){const o=[P[0],P[1],P[2]];for(let i=3;i<P.length;i+=3){const ax=P[i-3],ay=P[i-2],bx=P[i],by=P[i+1],k=Math.floor(Math.hypot(bx-ax,by-ay)/step);
+    for(let j=1;j<=k;j++){const t=j/(k+1);o.push(ax+(bx-ax)*t,ay+(by-ay)*t,P[i+2])}o.push(bx,by,P[i+2])}return o}
+/* ---------- formas: linha, ângulo, triângulo, retângulo, círculo e elipse ---------- */
+function rdp(pts,eps){if(pts.length<3)return pts.slice();const [a,b]=[pts[0],pts[pts.length-1]];let md=-1,mi=0;
+  for(let i=1;i<pts.length-1;i++){const d=segDist(pts[i],a,b);if(d>md){md=d;mi=i}}
+  return md>eps?rdp(pts.slice(0,mi+1),eps).slice(0,-1).concat(rdp(pts.slice(mi),eps)):[a,b]}
+function segDist(q,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L)):0;return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy)}
+function edgePts(V,closed){const o=[],L=closed?V.concat([V[0]]):V;
+  for(let i=1;i<L.length;i++){const [ax,ay]=L[i-1],[bx,by]=L[i],k=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/3));for(let j=i===1?0:1;j<=k;j++)o.push(ax+(bx-ax)*j/k,ay+(by-ay)*j/k,5)}return o}
+function recognize(P,w){const pts=[];for(let i=0;i<P.length;i+=3)pts.push([P[i],P[i+1]]);const n=pts.length;if(n<5)return null;
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),diag=Math.hypot(x1-x0,y1-y0);if(diag<24)return null;
+  const A=pts[0],B=pts[n-1],gap=Math.hypot(A[0]-B[0],A[1]-B[1]);
+  const snap=v=>{const a=Math.atan2(v[1],v[0]),k=Math.round(a/(Math.PI/2))*(Math.PI/2);return Math.abs(a-k)<.1?[Math.cos(k)*Math.hypot(...v),Math.sin(k)*Math.hypot(...v)]:v}; // quase na horizontal/vertical: fica direito
+  if(gap>diag*.25){ // aberto: linha ou ângulo
+    let md=0;for(const q of pts)md=Math.max(md,segDist(q,A,B));
+    if(md<Math.max(5,gap*.07)){const v=snap([B[0]-A[0],B[1]-A[1]]);return edgePts([A,[A[0]+v[0],A[1]+v[1]]],false)}
+    const r=rdp(pts,diag*.07);return r.length===3?edgePts(r,false):null}
+  // fechado: tira os vértices quase alinhados (incluindo o ponto onde começou)
+  let V=rdp(pts,diag*.08).slice(0,-1);
+  for(let ch=true;ch&&V.length>2;){ch=false;for(let i=0;i<V.length;i++){const a=V[(i+V.length-1)%V.length],b=V[i],c=V[(i+1)%V.length],
+      t=Math.abs(Math.atan2(c[1]-b[1],c[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0]));if(Math.min(t,2*Math.PI-t)<.45||Math.hypot(b[0]-a[0],b[1]-a[1])<diag*.08){V.splice(i,1);ch=true;break}}}
+  if(V.length===3)return edgePts(V,true);
+  if(V.length===4){const axis=V.every((b,i)=>{const c=V[(i+1)%4],a=Math.abs(Math.atan2(c[1]-b[1],c[0]-b[0]))%(Math.PI/2);return Math.min(a,Math.PI/2-a)<.2});
+    return edgePts(axis?[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]:V,true)}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;let rx=(x1-x0)/2,ry=(y1-y0)/2;if(rx<8||ry<8)return null;
+  let err=0;for(const [x,y] of pts)err+=Math.abs(Math.hypot((x-cx)/rx,(y-cy)/ry)-1);if(err/n>.18)return null;
+  if(Math.abs(rx-ry)<Math.max(rx,ry)*.15)rx=ry=(rx+ry)/2; // quase redondo: círculo
+  const o=[],k=Math.max(36,Math.round((rx+ry)/2));for(let i=0;i<=k;i++){const t=i/k*2*Math.PI;o.push(cx+rx*Math.cos(t),cy+ry*Math.sin(t),5)}return o}
+/* ---------- riscar por cima apaga: muitas voltas para trás e para a frente em cima de escrita ---------- */
+function scribbled(p,s){const P=dense(s.pts,6),pts=[];for(let i=0;i<P.length;i+=3)pts.push([P[i],P[i+1]]);if(pts.length<12)return null;
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),diag=Math.hypot(x1-x0,y1-y0);if(diag<15)return null;
+  let len=0,rev=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(len<diag*3.5)return null;
+  for(let i=3;i<pts.length-3;i+=3){const a=Math.atan2(pts[i][1]-pts[i-3][1],pts[i][0]-pts[i-3][0]),b=Math.atan2(pts[i+3][1]-pts[i][1],pts[i+3][0]-pts[i][0]),t=Math.abs(a-b);if(Math.min(t,2*Math.PI-t)>2.3)rev++}
+  if(rev<5)return null;
+  const gone=new Set();for(const o of p.strokes){let inside=0,k=0;for(let i=0;i<o.pts.length;i+=3){k++;if(o.pts[i]>=x0-4&&o.pts[i]<=x1+4&&o.pts[i+1]>=y0-4&&o.pts[i+1]<=y1+4)inside++}if(k&&inside/k>.6)gone.add(o)}
+  return gone.size?gone:null}
 function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){const xi=P[i],yi=P[i+1],xj=P[j],yj=P[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 const inBox=(b,x,y)=>b&&x>=b.x-12&&x<=b.x+b.w+12&&y>=b.y-12&&y<=b.y+b.h+12;
 function clearLasso(){if(lsel){const lp=lsel.p;lsel=null;draw(lp);placeSel()}}
@@ -742,14 +827,56 @@ $('#exp').onclick=()=>dialog(`<h2>Exportar “${esc(cur.title||'Caderno')}”</h
 $('#origs').onclick=()=>{const rows=[];
   const row=(nm,d,o)=>{const u=d&&d.url||driveLink(o);rows.push({nm,url:u,o:u?'':o,where:u?'Drive':o?'Neste aparelho':''})};
   pages.forEach(p=>p.items.forEach(i=>row('Folha '+(p.n+1)+' · '+i.nm,i.d||DRV[i.id],i.o)));
+  pages.forEach(p=>p.au.forEach(o=>row('Folha '+(p.n+1)+' · gravação de '+mmss(o.d),null,o.a)));
   sanPdfs(cur.pdfs).forEach(o=>row('PDF · '+o.nm,o.d,o.o));
   (cur.exports||[]).forEach(o=>{const d=sanD(o&&o.d);if(d&&d.url)rows.push({nm:'Último PDF exportado',url:d.url,where:'Drive'})});
-  dialog(`<h2>Originais</h2>${rows.length?`<ul class="list">${rows.map(r=>`<li><span>${esc(r.nm)}</span>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir (${esc(r.where)})</a>`:r.o?`<a target="_blank" rel="noopener" data-oa="${esc(r.o)}">Abrir (${esc(r.where)})</a>`:'<span style="color:var(--muted)">—</span>'}</li>`).join('')}</ul>`:'<p>Este caderno ainda não tem fotos nem PDFs.</p>'}<div class="acts"><button type="button" class="ghost" data-x>Fechar</button></div>`,f=>{
+  dialog(`<h2>Originais</h2>${rows.length?`<ul class="list">${rows.map(r=>`<li><span>${esc(r.nm)}</span>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir (${esc(r.where)})</a>`:r.o?`<a target="_blank" rel="noopener" data-oa="${esc(r.o)}">Abrir (${esc(r.where)})</a>`:'<span style="color:var(--muted)">—</span>'}</li>`).join('')}</ul>`:'<p>Este caderno ainda não tem fotos, PDFs nem gravações.</p>'}<div class="acts"><button type="button" class="ghost" data-x>Fechar</button></div>`,f=>{
     f.querySelectorAll('[data-oa]').forEach(l=>assetURL(l.dataset.oa).then(u=>{if(u)l.href=u;else l.replaceWith('não está neste aparelho')}))})};
+
+/* ---------- gravações de áudio ---------- */
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const mmss=d=>{d=Math.round(d);return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+const player=new Audio();let playing=null,rec=null;
+const stopped=()=>{if(playing&&(player.paused||player.ended)){const q=playing;playing=null;auUI(q.p)}};
+player.onpause=stopped;player.onended=stopped;
+function auUI(p){p.wrap.querySelectorAll('.au').forEach(b=>b.remove());
+  p.au.forEach(o=>{const b=document.createElement('button'),on=!!playing&&playing.o===o;b.type='button';b.className='au'+(on?' on':'');
+    b.style.left=o.x/PW*100+'%';b.style.top=o.y/PH*100+'%';b.innerHTML=(on?PAUSE:PLAY)+'<span>'+mmss(o.d)+'</span>';
+    b.ariaLabel=(on?'Parar':'Ouvir')+' gravação de '+mmss(o.d);b.title='Tocar para ouvir · arrastar para mudar de sítio · manter o dedo para apagar';
+    b.onpointerdown=e=>auDown(p,o,b,e);p.wrap.appendChild(b)})}
+function auDown(p,o,b,e){e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);
+  const r=p.cv.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=o.x,oy=o.y;let moved=false;const hold=setTimeout(()=>{if(!moved){end();auMenu(p,o)}},650);
+  const end=()=>{clearTimeout(hold);b.onpointermove=b.onpointerup=b.onpointercancel=null};
+  b.onpointermove=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<8)return;moved=true;clearTimeout(hold);
+    o.x=Math.max(0,Math.min(PW-110,ox+(ev.clientX-sx)/r.width*PW));o.y=Math.max(0,Math.min(PH-50,oy+(ev.clientY-sy)/r.height*PH));b.style.left=o.x/PW*100+'%';b.style.top=o.y/PH*100+'%'};
+  b.onpointerup=b.onpointercancel=ev=>{end();if(moved){savePage(p);saveMeta()}else if(ev.type==='pointerup')auPlay(p,o)}}
+async function auPlay(p,o){if(playing&&playing.o===o){player.pause();return}
+  const u=await assetURL(o.a);if(!u){toast('Esta gravação não está neste aparelho: liga-te ao Google Drive, com rede, para a ouvir.');return}
+  const q=playing;playing={p,o};player.src=u;if(q&&q.p!==p)auUI(q.p);auUI(p);player.play().catch(()=>{playing=null;auUI(p);toast('Não foi possível tocar a gravação.')})}
+function auMenu(p,o){const dl=driveLink(o.a);
+  dialog(`<h2>Gravação de ${mmss(o.d)}</h2><p>Gravada a ${esc(new Date(o.at||Date.now()).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}))}. ${dl?'O ficheiro está no Google Drive, em Originais.':'O ficheiro vai para o Google Drive, em Originais, quando houver ligação.'}</p>
+  <div class="acts"><button type="button" class="ghost danger" id="auDel">Tirar da folha</button><span style="flex:1"></span>${dl?`<a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(dl)}" target="_blank" rel="noopener">Abrir no Drive</a>`:''}<button type="button" class="ghost" data-x>Fechar</button></div>`,(f,close)=>{
+    f.querySelector('#auDel').onclick=()=>{close();if(playing&&playing.o===o)player.pause();p.au=p.au.filter(x=>x!==o);auUI(p);savePage(p);saveMeta();toast('Gravação tirada da folha.')}})}
+$('#rec').onclick=async()=>{if(rec){recStop();return}
+  if(!window.MediaRecorder||!navigator.mediaDevices){toast('Este aparelho não deixa gravar áudio aqui.');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Sem acesso ao microfone: autoriza o microfone para esta app nas definições do Chrome.');return}
+  const p=visiblePage(),nb=cur,mr=new MediaRecorder(st),parts=[],t0=Date.now();let done;
+  rec={mr,t0,done:new Promise(r=>done=r),tick:setInterval(()=>{$('#recT').textContent='A gravar '+mmss((Date.now()-t0)/1000)},500)};
+  mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const type=mr.mimeType||'audio/webm',blob=new Blob(parts,{type}),d=(Date.now()-t0)/1000;
+    try{if(!blob.size||cur!==nb||!pages.includes(p))throw 0;
+      const w=new Date(t0),hh=String(w.getHours()).padStart(2,'0')+'h'+String(w.getMinutes()).padStart(2,'0');
+      const nm=dTitle(nb)+'Folha '+(p.n+1)+' - gravação '+w.toLocaleDateString('pt-PT').replace(/\//g,'-')+' '+hh+'.'+(/mp4/.test(type)?'m4a':/ogg/.test(type)?'ogg':'webm');
+      const {id}=await assets.upload(blob,{nm,k:'orig'});p.au.push({id:rid(),a:id,x:PW-230,y:Math.min(PH-60,30+p.au.length*60),d,at:t0});auUI(p);savePage(p);saveMeta();toast('Gravação guardada nesta folha.')}
+    catch(e){toast('A gravação não foi guardada.')}done()};
+  mr.start(1000);$('#recT').textContent='A gravar 0:00';$('#recbar').hidden=false;$('#rec').classList.add('on')};
+function recStop(){if(!rec)return Promise.resolve();const r=rec;rec=null;clearInterval(r.tick);$('#recbar').hidden=true;$('#rec').classList.remove('on');try{r.mr.stop()}catch(e){}return r.done}
+$('#recStop').onclick=recStop;
 
 /* ---------- toolbar ---------- */
 function tools(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
+  $('#kinds').innerHTML=tool==='pen'?Object.entries(PTYPES).map(([k,t])=>`<button type="button" class="tb${k===penT?' on':''}" data-k="${k}">${t}</button>`).join(''):tool==='eraser'?Object.entries(EMODES).map(([k,t])=>`<button type="button" class="tb${k===erM?' on':''}" data-e="${k}">${t}</button>`).join(''):'';
   const cs=tool==='hl'?HLS:tool==='pen'||tool==='text'?PENS:[];
   $('#colors').innerHTML=cs.map(c=>`<button class="sw${c===col[tool]?' on':''}" data-c="${c}" style="background:${c}" aria-label="${cn(c)}" title="${cn(c)}"></button>`).join('');
   $('#sizes').innerHTML=(SIZES[tool]||[]).map((s,i)=>`<button class="sz${i===szi[tool]?' on':''}" data-s="${i}" aria-label="Espessura ${i+1}"><i style="width:${6+i*6}px;height:${6+i*6}px"></i></button>`).join('');
@@ -761,6 +888,8 @@ $('.tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{finishEdit();tool=b.dataset.tool;if(tool!=='sel')clearSel();if(tool!=='lasso')clearLasso();tools()});
 $('#colors').addEventListener('pointerdown',e=>{if(editing)e.preventDefault()});
 $('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col[tool]=b.dataset.c;if(editing&&tool==='text'){editing.tx.c=b.dataset.c;editing.ta.style.color=b.dataset.c}tools()};
+$('#kinds').onclick=e=>{const k=e.target.closest('[data-k]'),m=e.target.closest('[data-e]');
+  if(k){penT=k.dataset.k;try{localStorage.setItem('caderno-caneta',penT)}catch(e){}}else if(m){erM=m.dataset.e;try{localStorage.setItem('caderno-borracha',erM)}catch(e){}}else return;tools()};
 $('#sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(b){szi[tool]=+b.dataset.s;tools()}};
 $('#finger').onclick=()=>{finger=!finger;try{localStorage.setItem('caderno-dedo',finger?'1':'')}catch(e){}tools()};
 try{finger=!!localStorage.getItem('caderno-dedo')}catch(e){}
@@ -768,7 +897,7 @@ $('#paper').innerHTML=Object.entries(PAPERS).map(([k,v])=>`<option value="${k}">
 $('#paper').onchange=e=>{cur.paper=e.target.value;pages.forEach(draw);saveMeta()};
 $('#psize').onchange=e=>{finishEdit();cur.size=e.target.value;lastW=pageW();pages.forEach(p=>sizePage(p,lastW));placeSel();saveMeta()};
 $('#addPage').onclick=()=>{newPage();showPage(pages.length-1,1)};
-$('#back').onclick=()=>{finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
+$('#back').onclick=()=>{if(rec){recStop().then(()=>$('#back').click());return}player.pause();finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
 $('#title').onclick=()=>editNb(cur);
 const stat=t=>{$('#stat').textContent=t};
 let tt;function toast(t,ms=4500,act){const el=$('#toast');el.textContent=t;el.hidden=false;
@@ -787,6 +916,11 @@ const descOf=id=>{const out=new Set([id]);let grew=true;while(grew){grew=false;f
 function fdOptions(selected,exclude){const ex=exclude?descOf(exclude):new Set();
   const list=fds.filter(f=>!ex.has(f.id)).map(f=>({id:f.id,l:fdLabel(f.id)})).sort((a,b)=>a.l.localeCompare(b.l,'pt'));
   return `<option value="">Sem pasta (estante principal)</option>`+list.map(o=>`<option value="${esc(o.id)}"${o.id===selected?' selected':''}>${esc(o.l)}</option>`).join('')}
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const tagsOf=n=>Array.isArray(n.tags)?[...new Set(n.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,24)))].slice(0,10):[];
+const allTags=()=>[...new Set(nbs.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b,'pt'));
+let q='',qTag='';
+const coverHTML=(n,where)=>`<div class="book"><button class="cover" data-open="${esc(n.id)}" style="background:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span>${tagsOf(n).length?`<span class="tgs">${tagsOf(n).map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''}${where?`<span class="where">${esc(fdLabel(n.folder)||'Estante principal')}</span>`:''}<span class="meta">${n.size==='a5'?'A5':'A4'} · ${+n.pages||1} ${(+n.pages||1)===1?'folha':'folhas'} · ${esc(new Date(+n.updated||Date.now()).toLocaleDateString('pt-PT'))}</span></button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`;
 function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   const path=fdPath(curFd);
   const up=path.length>1?path[path.length-2].id:'',here_=path[path.length-1];
@@ -795,14 +929,21 @@ function shelf(msg){const el=$('#shelf'),fe=$('#folders');
     +'<button type="button" class="sync" data-sync></button><button type="button" class="iconbtn" data-tema></button>'
     +(here_?`<button type="button" class="iconbtn" data-fdedit="${esc(here_.id)}" aria-label="Opções da pasta" title="Opções da pasta">${IC.edit}</button>`:'');
   syncUI();temaUI();
+  const tags=allTags();if(qTag&&!tags.includes(qTag))qTag='';
+  $('#tagbar').innerHTML=tags.map(t=>`<button type="button" class="chip${t===qTag?' on':''}" data-tag="${esc(t)}" aria-pressed="${t===qTag}">${esc(t)}</button>`).join('');
   if(msg){fe.innerHTML='';el.innerHTML=`<div class="empty">${esc(msg)}</div>`;return}
+  // a pesquisar: cadernos de todas as pastas, com o sítio onde estão
+  if(q||qTag){const Q=norm(q),found=nbs.filter(n=>(!qTag||tagsOf(n).includes(qTag))&&(!Q||norm(n.title+' '+tagsOf(n).join(' ')+' '+fdLabel(n.folder)).includes(Q)));
+    fe.innerHTML='';el.innerHTML=found.length?found.map(n=>coverHTML(n,true)).join(''):`<div class="empty"><strong>Nenhum caderno encontrado</strong><p style="margin:0">Experimenta outra palavra${qTag?' ou tira a etiqueta «'+esc(qTag)+'»':''}.</p></div>`;return}
   const subs=fds.filter(f=>fdParent(f)===curFd).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt'));
   const here=nbs.filter(n=>inFd(n)===curFd);
   fe.innerHTML=subs.map(f=>{const nn=nbs.filter(n=>inFd(n)===f.id).length,ns=fds.filter(g=>fdParent(g)===f.id).length;
     return `<div class="fd"><button class="fdb" data-go="${esc(f.id)}" style="background:${FCOLS.includes(f.color)?f.color:FCOLS[0]}"><strong>${esc(f.name||'Pasta')}</strong><small>${ns?ns+(ns===1?' pasta · ':' pastas · '):''}${nn} ${nn===1?'caderno':'cadernos'}</small></button><button class="more" data-fdedit="${esc(f.id)}" aria-label="Opções da pasta">⋯</button></div>`}).join('');
   if(!here.length){el.innerHTML=subs.length?'':`<div class="empty"><strong>${curFd?'Esta pasta está vazia':'Ainda não tens cadernos'}</strong><p style="margin:0">Cria um caderno ou uma pasta${curFd?' aqui dentro':''}, ou começa a partir de um PDF.</p></div>`;return}
-  el.innerHTML=here.map(n=>`<div class="book"><button class="cover" data-open="${esc(n.id)}" style="background:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span><span class="meta">${n.size==='a5'?'A5':'A4'} · ${+n.pages||1} ${(+n.pages||1)===1?'folha':'folhas'} · ${esc(new Date(+n.updated||Date.now()).toLocaleDateString('pt-PT'))}</span></button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`).join('')}
-$('#lib').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),m=e.target.closest('[data-edit]'),g=e.target.closest('[data-go]'),fe=e.target.closest('[data-fdedit]');
+  el.innerHTML=here.map(n=>coverHTML(n,false)).join('')}
+$('#q').oninput=e=>{q=e.target.value.trim();shelf()};
+$('#lib').addEventListener('click',e=>{const tg=e.target.closest('[data-tag]');if(tg){qTag=qTag===tg.dataset.tag?'':tg.dataset.tag;shelf();return}
+  const o=e.target.closest('[data-open]'),m=e.target.closest('[data-edit]'),g=e.target.closest('[data-go]'),fe=e.target.closest('[data-fdedit]');
   if(o){const n=nbs.find(x=>x.id===o.dataset.open);if(n)openNb(n)}
   else if(m){const n=nbs.find(x=>x.id===m.dataset.edit);if(n)editNb(n)}
   else if(fe){const f=fdById(fe.dataset.fdedit);if(f)editFd(f)}
@@ -818,7 +959,7 @@ async function openNb(nb){pages.forEach(p=>io.unobserve(p.wrap));Z=1;$('#zoomL')
   let docs=[];try{docs=await S.query('nb',nb.id)}catch(e){toast('Não foi possível abrir as folhas.')}
   if(cur!==nb)return;const n=Math.max(+nb.pages||1,...docs.map(d=>(+d.n||0)+1));
   for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
-async function createNb(v){const id=rid(),n={id,kind:'nb',title:v.title||'Sem nome',paper:v.paper,size:v.size||'a4',cover:v.cover,folder:v.folder||'',pages:1,created:Date.now(),updated:Date.now()};
+async function createNb(v){const id=rid(),n={id,kind:'nb',title:v.title||'Sem nome',paper:v.paper,size:v.size||'a4',cover:v.cover,folder:v.folder||'',pages:1,tags:v.tags||[],created:Date.now(),updated:Date.now()};
   const m=Object.assign({},n);delete m.id;try{await S.set('nb_'+id,m)}catch(err){fail(err);return null}nbs.unshift(n);return n}
 function saveFd(f){const m=Object.assign({},f);delete m.id;write('fd_'+f.id,()=>m)}
 function saveNbDoc(nb){if(cur===nb){saveMeta();return}const m=Object.assign({},nb);delete m.id;write('nb_'+nb.id,()=>m)}
@@ -834,15 +975,19 @@ const dlgActs=isNew=>`<div class="acts">${isNew?'':'<button type="button" class=
 function editNb(nb){const isNew=!nb,v=nb||{title:'',paper:'lines',size:'a4',folder:curFd,cover:COVERS[nbs.length%COVERS.length]};let paperV=PAPERS[v.paper]?v.paper:'lines',sizeV=SIZESP[v.size]?v.size:'a4',coverV=v.cover;
   dialog(`<h2>${isNew?'Novo caderno':'Caderno'}</h2><label for="nbT">Nome</label><input type="text" id="nbT" maxlength="60" placeholder="Ex.: Escola de Olhão" value="${esc(v.title||'')}">
   <label for="nbF">Pasta</label><select class="sel-in" id="nbF">${fdOptions(inFd(v))}</select>
+  <label for="nbE">Etiquetas <small>(separadas por vírgulas)</small></label><input type="text" id="nbE" maxlength="240" autocomplete="off" placeholder="Ex.: Olhão, AVAC, reunião…" value="${esc(tagsOf(v).join(', '))}">
+  ${allTags().length?`<div class="chips" id="te" style="margin-top:8px">${allTags().map(t=>`<button type="button" class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
   <label>Tamanho</label><div class="chips" id="zz">${Object.entries(SIZESP).map(([k,t])=>`<button type="button" class="chip${k===sizeV?' on':''}" data-z="${k}">${t}</button>`).join('')}</div>
   <label>Folha</label><div class="chips" id="pp">${Object.entries(PAPERS).map(([k,t])=>`<button type="button" class="chip${k===paperV?' on':''}" data-p="${k}">${t}</button>`).join('')}</div>
   <label>Capa</label><div class="chips" id="cc">${COVERS.map(c=>`<button type="button" class="cc${c===coverV?' on':''}" data-c="${c}" style="background:${c}" aria-label="Capa ${cn(c)}" title="${cn(c)}"></button>`).join('')}</div>
   ${dlgActs(isNew)}`,(f,close)=>{
     chipGroup(f,'#pp','data-p',x=>paperV=x);chipGroup(f,'#zz','data-z',x=>sizeV=x);chipGroup(f,'#cc','data-c',x=>coverV=x);
     const del=f.querySelector('#del');if(del)del.onclick=()=>{close();confirmDel(nb)};
-    f.onsubmit=async e=>{e.preventDefault();const title=f.querySelector('#nbT').value.trim()||'Sem nome',folder=f.querySelector('#nbF').value;close();
-      if(isNew){const n=await createNb({title,paper:paperV,size:sizeV,cover:coverV,folder});if(n)openNb(n)}
-      else{const resize=nb.size!==sizeV;Object.assign(nb,{title,paper:paperV,size:sizeV,cover:coverV,folder});
+    const tIn=f.querySelector('#nbE'),tList=()=>tIn.value.split(',').map(t=>t.trim()).filter(Boolean);
+    const te=f.querySelector('#te');if(te)te.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const l=tList(),t=b.dataset.t;tIn.value=(l.includes(t)?l.filter(x=>x!==t):l.concat(t)).join(', ')};
+    f.onsubmit=async e=>{e.preventDefault();const title=f.querySelector('#nbT').value.trim()||'Sem nome',folder=f.querySelector('#nbF').value,tags=tagsOf({tags:tList()});close();
+      if(isNew){const n=await createNb({title,paper:paperV,size:sizeV,cover:coverV,folder,tags});if(n)openNb(n)}
+      else{const resize=nb.size!==sizeV;Object.assign(nb,{title,paper:paperV,size:sizeV,cover:coverV,folder,tags});
         if(cur===nb){$('#title').textContent=title;$('#paper').value=paperV;$('#psize').value=sizeV;if(resize){lastW=pageW();pages.forEach(p=>sizePage(p,lastW))}else pages.forEach(draw);saveMeta()}else{saveNbDoc(nb);shelf()}}}})}
 function editFd(fd){const isNew=!fd,v=fd||{name:'',color:FCOLS[fds.length%FCOLS.length],parent:curFd};let colV=v.color;
   dialog(`<h2>${isNew?'Nova pasta':'Pasta'}</h2><label for="fdN">Nome</label><input type="text" id="fdN" maxlength="60" placeholder="Ex.: Obras, Garantias, Assistências" value="${esc(v.name||'')}">
@@ -860,7 +1005,7 @@ function confirmDelFd(fd){const up=fdParent(fd),kids=fds.filter(f=>fdParent(f)==
       fds=fds.filter(x=>x!==fd);if(curFd===fd.id)curFd=up;shelf();try{await S.del('fd_'+fd.id)}catch(err){toast('Não foi possível apagar a pasta.')}}})}
 function confirmDel(nb){dialog(`<h2>Apagar “${esc(nb.title||'Sem nome')}”?</h2><p>As ${+nb.pages||1} folhas deste caderno são apagadas de vez. Os originais que estão no Google Drive ficam lá.</p><div class="acts"><button type="button" class="ghost" data-x>Cancelar</button><button class="ghost danger">Apagar</button></div>`,(f,close)=>{
   f.onsubmit=async e=>{e.preventDefault();close();if(cur===nb)$('#back').click();shelf('A apagar…');
-    try{const ps=await S.query('nb',nb.id);const ids=new Set(),origs=new Set();ps.forEach(p=>{const b=sanBg(p.bg);if(b)ids.add(b.a);sanIm(p.im).forEach(i=>{ids.add(i.a);if(i.o)origs.add(i.o)})});sanPdfs(nb.pdfs).forEach(o=>{if(o.o)origs.add(o.o)});
+    try{const ps=await S.query('nb',nb.id);const ids=new Set(),origs=new Set();ps.forEach(p=>{const b=sanBg(p.bg);if(b)ids.add(b.a);sanIm(p.im).forEach(i=>{ids.add(i.a);if(i.o)origs.add(i.o)});sanAu(p.au).forEach(o=>origs.add(o.a))});sanPdfs(nb.pdfs).forEach(o=>{if(o.o)origs.add(o.o)});
       for(const p of ps)await S.del(p.id);await S.del('nb_'+nb.id);for(const a of ids)await assets.delete(a);for(const a of origs)await assets.forget(a);}catch(err){toast('Não foi possível apagar tudo.')}loadLib()}})}
 $('#newNb').onclick=()=>editNb(null);
 $('#newFd').onclick=()=>editFd(null);
