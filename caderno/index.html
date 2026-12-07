@@ -109,6 +109,32 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 .pages{flex:1;min-height:0;display:flex;overflow:auto;padding:12px;width:100%;overscroll-behavior:contain}
 .pages>.page{flex:none;margin:auto}
 #view{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+/* PDF ao lado: deitado fica à direita, ao alto fica por cima */
+.work{flex:1;min-height:0;display:flex}.work>.pages{flex:1;min-width:0;width:auto}
+.side{flex:0 0 50%;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--sunk);border-left:3px solid var(--accent)}
+@media (orientation:portrait){.work{flex-direction:column}.side{order:-1;flex-basis:45%;border-left:0;border-bottom:3px solid var(--accent)}}
+.sbar{display:flex;align-items:center;gap:4px;padding:4px 8px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sbar select{max-width:min(320px,45vw)}
+.spages{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px;overscroll-behavior:contain}
+.spages.cut{touch-action:none;cursor:crosshair}
+.spg{position:relative;background:#fff;box-shadow:0 6px 14px -10px #0009;flex:none;line-height:0}
+.spg canvas{display:block;width:100%;height:100%}
+.cutbox{position:absolute;border:2px dashed var(--accent);background:#e8741c22;pointer-events:none}
+.sempty{margin:auto;text-align:center;color:var(--muted);line-height:1.5;max-width:320px}
+/* ver folhas */
+.sheets{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding:16px;max-width:1100px;margin:0 auto}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh>button.th{position:relative;border:2px solid transparent;border-radius:6px;padding:0;background:#fff;line-height:0;box-shadow:0 6px 14px -10px #0009}
+.sh>button.th.cur{border-color:var(--accent)}
+.sh canvas{width:100%;height:auto;display:block;border-radius:4px}
+.sh .row2{display:flex;align-items:center;gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.sh .row2 b{flex:1;font-weight:600;white-space:nowrap}
+.sh .row2 button{min-width:40px;height:40px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink)}
+.sh .row2 button:disabled{opacity:.35}
+.sh .row2 button.mk[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#markP[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #view[hidden]{display:none!important}
 .nav{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:14px;background:var(--card);border-top:1px solid var(--line)}
 .nav button{background:var(--card);border:1px solid var(--line-2);color:var(--ink);border-radius:6px;min-height:44px;padding:0 14px;font-size:14px}
@@ -211,18 +237,29 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
       <span class="sep"></span><span id="kinds" class="grp"></span><span id="colors" class="grp"></span><span id="sizes" class="grp"></span>
       </div>
       <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button><button type="button" class="tb" id="rec" title="Gravar áudio nesta folha"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Áudio</span></button></div>
-      <div class="pan" data-pan="fol" hidden><select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select><select class="tb" id="paper" aria-label="Tipo de folha"></select><button type="button" class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button><span class="sep"></span><button type="button" class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button><button type="button" class="tb zl" id="zoomL" title="Voltar a 100%">100%</button><button type="button" class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button></div>
+      <div class="pan" data-pan="fol" hidden><select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select><select class="tb" id="paper" aria-label="Tipo de folha"></select><button type="button" class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button><span class="sep"></span><button type="button" class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button><button type="button" class="tb zl" id="zoomL" title="Voltar a 100%">100%</button><button type="button" class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button><span class="sep"></span><button type="button" class="tb" id="sheetsBtn" title="Ver todas as folhas, mudar a ordem e marcar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Ver folhas</span></button><button type="button" class="tb" id="sideBtn" aria-pressed="false" title="Abrir um PDF ao lado do caderno"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M15 9h3M15 12h3M15 15h2"/></svg><span>PDF ao lado</span></button></div>
       <div class="pan" data-pan="fic" hidden><button type="button" class="tb" id="origs" title="Fotos e PDFs originais (Google Drive)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Originais</span></button><button type="button" class="tb" id="exp" title="Exportar PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Exportar</span></button></div>
       <div class="b2r"><span class="stat" id="stat"></span><button type="button" class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button><button type="button" class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button></div>
     </div>
   </div>
-  <div class="pages" id="pages"></div>
-  <div class="nav"><button type="button" class="arr" id="prevP" aria-label="Folha anterior">‹</button><span id="pgInd">Folha 1 de 1</span><button type="button" class="arr" id="nextP" aria-label="Folha seguinte">›</button><button type="button" id="insP">+ Folha a seguir</button><button type="button" id="delP">Apagar folha</button></div>
+  <div class="work">
+    <div class="pages" id="pages"></div>
+    <aside class="side" id="side" hidden aria-label="PDF de consulta">
+      <div class="sbar"><select class="tb" id="sDoc" aria-label="PDF de consulta"></select><button type="button" class="tb" id="sAdd" title="Abrir outro PDF do aparelho">+ PDF</button><span class="sep"></span><button type="button" class="tb" id="sCut" aria-pressed="false" title="Arrasta um retângulo no PDF para o colar na folha">✂ Recortar</button><button type="button" class="tb" id="sZo" aria-label="Afastar o PDF">−</button><button type="button" class="tb" id="sZi" aria-label="Aproximar o PDF">+</button><span style="flex:1"></span><button type="button" class="tb" id="sClose" aria-label="Fechar o PDF">✕</button></div>
+      <div class="spages" id="sPages"></div>
+    </aside>
+  </div>
+  <div class="nav"><button type="button" class="arr" id="prevP" aria-label="Folha anterior">‹</button><span id="pgInd">Folha 1 de 1</span><button type="button" class="arr" id="nextP" aria-label="Folha seguinte">›</button><button type="button" id="markP" aria-pressed="false">☆ Marcar</button><button type="button" id="insP">+ Folha a seguir</button><button type="button" id="delP">Apagar folha</button></div>
 </section>
 
 <input type="file" id="fPhoto" accept="image/*" hidden>
+<input type="file" id="fRef" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fBak" accept=".json,application/json" hidden>
+<section class="sheets" id="sheets" hidden aria-label="Folhas do caderno">
+  <header class="top"><button type="button" class="iconbtn" id="shBack" aria-label="Voltar ao caderno"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="shTitle">Folhas</h1><button type="button" class="chip" id="shMk" aria-pressed="false">★ Só as marcadas</button></header>
+  <div class="shgrid" id="shGrid"></div>
+</section>
 <div class="modal" id="dlg" hidden><form class="card" id="dlgForm" role="dialog" aria-modal="true"></form></div>
 <div class="recbar" id="recbar" role="status" hidden><i></i><span id="recT">A gravar 0:00</span><button type="button" id="recStop">Parar e guardar</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -485,6 +522,7 @@ const sanIm=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)
 const sanBg=b=>b&&okId(b.a)?{a:b.a,w:Math.max(1,num(b.w,PW)),h:Math.max(1,num(b.h,PH))}:null;
 const sanTx=a=>Array.isArray(a)?a.filter(o=>o&&typeof o.t==='string').map(o=>({id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),t:o.t.slice(0,8000),c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:'#1b1f23',fs:Math.min(80,Math.max(10,num(o.fs,30)))})):[];
 const sanAu=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,PW-220),y:num(o.y,30),d:Math.max(0,num(o.d,0)),at:num(o.at,0)})):[];
+const sanRefs=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.o)).map(o=>({nm:String(o.nm||'PDF').slice(0,200),o:o.o})):[];
 const sanPdfs=a=>Array.isArray(a)?a.map(o=>({nm:String(o&&o.nm||'PDF').slice(0,200),d:sanD(o&&o.d),o:o&&okId(o.o)?o.o:''})):[];
 
 /* ---------- images ---------- */
@@ -545,9 +583,10 @@ function showPage(i,dir){if(!pages.length)return;i=Math.max(0,Math.min(pages.len
   pages.forEach((p,j)=>{p.wrap.hidden=j!==i;p.wrap.style.transform='';const v=Math.abs(j-i)<=1;if(v!==p.vis){p.vis=v;sizePage(p,pageW())}});
   const w=pages[i].wrap;if(changed&&dir){w.classList.remove('turn-n','turn-p');void w.offsetWidth;w.classList.add(dir>0?'turn-n':'turn-p')}
   pagesEl.scrollTop=0;pagesEl.scrollLeft=0;navUpd();try{localStorage.setItem('caderno-pg-'+cur.id,String(i))}catch(e){}}
-function navUpd(){$('#pgInd').textContent='Folha '+(cI+1)+' de '+pages.length;$('#prevP').disabled=cI<=0;$('#nextP').disabled=cI>=pages.length-1}
+function navUpd(){$('#pgInd').textContent='Folha '+(cI+1)+' de '+pages.length;const mk=!!(pages[cI]&&pages[cI].mk);$('#markP').setAttribute('aria-pressed',mk);$('#markP').textContent=mk?'★ Marcada':'☆ Marcar';$('#prevP').disabled=cI<=0;$('#nextP').disabled=cI>=pages.length-1}
 const turn=d=>{if(cI+d>=0&&cI+d<pages.length)showPage(cI+d,d)};
 $('#prevP').onclick=()=>turn(-1);$('#nextP').onclick=()=>turn(1);
+$('#markP').onclick=()=>{const p=pages[cI];if(!p)return;p.mk=!p.mk;savePage(p);saveMeta();navUpd()};
 $('#insP').onclick=()=>pages[cI]&&insertAfter(pages[cI]);$('#delP').onclick=()=>pages[cI]&&delPage(pages[cI]);
 let wheelT=0;
 function setZoom(z,cx,cy,crisp){finishEdit();z=Math.max(.5,Math.min(4,z));const prev=Z;if(Math.abs(z-prev)<.001&&!crisp)return;
@@ -561,7 +600,7 @@ pagesEl.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey){if(Z<=1.01&&Math
 function addPage(d,at){const n=at==null?pages.length:at,wrap=document.createElement('div');wrap.className='page';const cv=document.createElement('canvas');wrap.appendChild(cv);
   const lab=document.createElement('div');lab.className='pn';lab.innerHTML='<span></span><button type="button" data-ins>+ Folha a seguir</button><button type="button" data-delp>Apagar folha</button>';
   const nextP=pages[n];wrap.hidden=true;if(nextP)pagesEl.insertBefore(wrap,nextP.wrap);else pagesEl.append(wrap);
-  const p={n,strokes:d?dec(d.s):[],items:d?sanIm(d.im):[],texts:d?sanTx(d.tx):[],au:d?sanAu(d.au):[],bg:d?sanBg(d.bg):null,wrap,cv,ctx:cv.getContext('2d'),k:1,vis:false,lab};pages.splice(n,0,p);if(at!=null)renumber();else lab.firstChild.textContent='Folha '+(n+1);io.observe(wrap);
+  const p={n,strokes:d?dec(d.s):[],items:d?sanIm(d.im):[],texts:d?sanTx(d.tx):[],au:d?sanAu(d.au):[],mk:!!(d&&d.mk),bg:d?sanBg(d.bg):null,wrap,cv,ctx:cv.getContext('2d'),k:1,vis:false,lab};pages.splice(n,0,p);if(at!=null)renumber();else lab.firstChild.textContent='Folha '+(n+1);io.observe(wrap);
   lab.querySelector('[data-ins]').onclick=()=>insertAfter(p);lab.querySelector('[data-delp]').onclick=()=>delPage(p);
   p.items.forEach(i=>{if(i.d)DRV[i.id]=i.d});
   cv.addEventListener('pointerdown',e=>down(p,e));cv.addEventListener('pointermove',e=>move(p,e));cv.addEventListener('pointerup',e=>up(p,e));cv.addEventListener('pointercancel',e=>up(p,e));
@@ -577,7 +616,7 @@ function delPage(p){if(pages.length<2){toast('O caderno precisa de pelo menos um
     for(let j=i;j<pages.length;j++)savePage(pages[j]);if(T[lastId]){clearTimeout(T[lastId].t);delete T[lastId]}write(lastId,()=>null);saveMeta()};
   if(empty){go();return}
   dialog(`<h2>Apagar a folha ${pages.indexOf(p)+1}?</h2><p>A escrita, os textos e as fotos desta folha desaparecem do caderno. Os originais no Google Drive ficam lá.</p><div class="acts"><button type="button" class="ghost" data-x>Cancelar</button><button class="ghost danger">Apagar folha</button></div>`,(f,close)=>{f.onsubmit=e=>{e.preventDefault();close();go()}})}
-function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,au:p.au,bg:p.bg}))}
+function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,au:p.au,mk:p.mk?1:0,bg:p.bg}))}
 function saveMeta(){cur.pages=pages.length;cur.updated=Date.now();const m=Object.assign({},cur);delete m.id;later('nb_'+cur.id,()=>m,900)}
 function visiblePage(){return pages[cI]||pages[pages.length-1]}
 const snap=p=>({s:p.strokes.slice(),im:p.items.map(i=>Object.assign({},i)),tx:p.texts.map(t=>Object.assign({},t))});
@@ -781,12 +820,15 @@ async function keepOriginal(file,title){try{return{o:(await assets.upload(file,{
 $('#photo').onclick=()=>{$('#fPhoto').value='';$('#fPhoto').click()};
 $('#fPhoto').onchange=async e=>{const file=e.target.files[0];if(!file)return;const p=visiblePage(),nb=cur;stat('A preparar a foto…');
   let pv,up;try{pv=await shrink(file,1600);up=await assets.upload(pv.blob)}catch(err){toast('Não foi possível ler ou guardar a foto.');stat('');return}
-  let w=PW*.6,h=w*pv.h/pv.w;if(h>PH*.6){h=PH*.6;w=h*pv.w/pv.h}
-  const r=p.cv.getBoundingClientRect(),cy=((innerHeight/2-r.top)/r.height)*PH;
-  const it={id:rid(),a:up.id,x:(PW-w)/2,y:Math.max(40,Math.min(PH-h-40,cy-h/2)),w,h,nm:cleanName(file.name),d:null,o:''};
-  const before=snap(p);p.items.push(it);pushUndo(p,before);tool='sel';sel={p,it};tools();draw(p);placeSel();savePage(p);saveMeta();
+  const it=placeImage(p,up.id,pv.w,pv.h,cleanName(file.name));
   const k=await keepOriginal(file,dTitle(nb)+withExt(file.name,file.type));if(k.o)it.o=k.o;stat('');
   if(cur===nb){savePage(p);placeSel()}else{flush()}};
+
+// põe uma imagem já guardada no meio da parte visível da folha, selecionada para mover
+function placeImage(p,a,iw,ih,nm){let w=PW*.6,h=w*ih/iw;if(h>PH*.6){h=PH*.6;w=h*iw/ih}
+  const r=p.cv.getBoundingClientRect(),v=pagesEl.getBoundingClientRect(),cy=((v.top+v.bottom)/2-r.top)/r.height*PH; // meio da parte da folha que se vê
+  const it={id:rid(),a,x:(PW-w)/2,y:Math.max(40,Math.min(PH-h-40,cy-h/2)),w,h,nm,d:null,o:''};
+  const before=snap(p);p.items.push(it);pushUndo(p,before);tool='sel';sel={p,it};tools();draw(p);placeSel();savePage(p);saveMeta();return it}
 
 /* ---------- PDF import ---------- */
 let pdfReady=null;
@@ -813,6 +855,76 @@ async function importPdf(file){const nb=cur;let lib,doc;stat('A abrir o PDF…')
   nb.pdfs=sanPdfs(nb.pdfs).concat([{nm:cleanName(file.name),d:null,o:k.o||''}]);
   if(cur===nb)saveMeta();else{const m=Object.assign({},nb);delete m.id;write('nb_'+nb.id,()=>m)}}
 
+/* ---------- PDF ao lado do caderno ---------- */
+const SD={doc:null,o:'',z:1,cut:false,job:0};
+const sideOpen=()=>!$('#side').hidden;
+function sideDocs(){const m=new Map();sanRefs(cur.refs).forEach(o=>m.set(o.o,o.nm));sanPdfs(cur.pdfs).forEach(o=>{if(o.o&&!m.has(o.o))m.set(o.o,o.nm)});return[...m]}
+function sideUI(){const docs=sideDocs();$('#sDoc').innerHTML=docs.length?docs.map(([o,nm])=>`<option value="${esc(o)}"${o===SD.o?' selected':''}>${esc(nm)}</option>`).join(''):'<option value="">Sem PDFs neste caderno</option>';
+  $('#sDoc').disabled=!docs.length;$('#sCut').setAttribute('aria-pressed',SD.cut);$('#sCut').classList.toggle('on',SD.cut);$('#sPages').classList.toggle('cut',SD.cut);
+  $('#sideBtn').setAttribute('aria-pressed',sideOpen());$('#sideBtn').classList.toggle('on',sideOpen())}
+function sideMsg(t,btn){$('#sPages').innerHTML=`<div class="sempty"><p>${esc(t)}</p>${btn?'<button type="button" class="primary" data-ref>Escolher PDF do aparelho</button>':''}</div>`}
+async function sideShow(){if(!cur)return;$('#side').hidden=false;const docs=sideDocs();
+  if(!SD.o||!docs.some(d=>d[0]===SD.o)){let last='';try{last=localStorage.getItem('caderno-ref-'+cur.id)||''}catch(e){}SD.o=docs.some(d=>d[0]===last)?last:docs.length?docs[0][0]:''}
+  sideUI();if(SD.o)sideLoad(SD.o);else sideMsg('Abre aqui uma planta, um caderno de encargos ou outro PDF para consultares enquanto escreves.',true)}
+function sideHide(){$('#side').hidden=true;SD.doc=null;SD.cut=false;$('#sPages').innerHTML='';sideUI()}
+async function sideLoad(o){const job=++SD.job,nb=cur;SD.o=o;SD.doc=null;try{localStorage.setItem('caderno-ref-'+nb.id,o)}catch(e){}sideUI();sideMsg('A abrir o PDF…');
+  try{const [lib,b]=await Promise.all([pdfjs(),getAsset(o)]);if(!b){sideMsg('Este PDF não está neste aparelho: liga-te ao Google Drive, com rede, para o abrir.');return}
+    const doc=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise;if(job!==SD.job||cur!==nb)return;SD.doc=doc;sideRender()}
+  catch(e){if(job===SD.job)sideMsg('Não foi possível abrir este PDF.')}}
+// cada página só é desenhada quando aparece no ecrã
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)drawSidePage(e.target)}),{root:$('#sPages'),rootMargin:'600px'});
+async function sideRender(){const doc=SD.doc,el=$('#sPages'),job=SD.job;el.innerHTML='';sio.disconnect();const W=Math.max(200,(el.clientWidth-20)*SD.z);
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);if(job!==SD.job)return;const v=pg.getViewport({scale:1}),d=document.createElement('div');
+    d.className='spg';d.dataset.n=i;d.style.width=W+'px';d.style.height=W*v.height/v.width+'px';el.appendChild(d);sio.observe(d)}}
+async function drawSidePage(d){if(d.firstChild||!SD.doc)return;const c=document.createElement('canvas');d.appendChild(c);
+  const pg=await SD.doc.getPage(+d.dataset.n),v1=pg.getViewport({scale:1}),sc=Math.min(4,d.clientWidth*(devicePixelRatio||1)/v1.width),vp=pg.getViewport({scale:sc});
+  c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+function sideZoom(f){if(!SD.doc)return;const el=$('#sPages'),ry=el.scrollTop/Math.max(1,el.scrollHeight);SD.z=Math.max(1,Math.min(4,SD.z*f));sideRender().then(()=>{el.scrollTop=ry*el.scrollHeight})}
+$('#sideBtn').onclick=()=>sideOpen()?sideHide():sideShow();
+$('#sClose').onclick=sideHide;
+$('#sDoc').onchange=e=>sideLoad(e.target.value);
+$('#sZi').onclick=()=>sideZoom(1.4);$('#sZo').onclick=()=>sideZoom(1/1.4);
+$('#sAdd').onclick=()=>{$('#fRef').value='';$('#fRef').click()};
+$('#sPages').addEventListener('click',e=>{if(e.target.closest('[data-ref]'))$('#sAdd').click()});
+$('#fRef').onchange=async e=>{const file=e.target.files[0];if(!file||!cur)return;const nb=cur;stat('A guardar o PDF…');
+  const k=await keepOriginal(file,dTitle(nb)+withExt(file.name,'application/pdf'));stat('');if(!k.o||cur!==nb)return;
+  nb.refs=sanRefs(nb.refs).concat([{nm:cleanName(file.name),o:k.o}]);saveMeta();sideLoad(k.o)};
+$('#sCut').onclick=()=>{if(!SD.doc){toast('Abre primeiro um PDF.');return}SD.cut=!SD.cut;sideUI();if(SD.cut)toast('Arrasta um retângulo à volta do que queres colar na folha.')};
+// recortar: retângulo sobre a página do PDF, colado na folha visível como imagem nítida
+$('#sPages').addEventListener('pointerdown',e=>{if(!SD.cut)return;const d=e.target.closest('.spg');if(!d)return;e.preventDefault();d.setPointerCapture(e.pointerId);
+  const r=d.getBoundingClientRect(),x0=e.clientX-r.left,y0=e.clientY-r.top,box=document.createElement('div');box.className='cutbox';d.appendChild(box);let x1=x0,y1=y0;
+  const lay=()=>{box.style.left=Math.min(x0,x1)+'px';box.style.top=Math.min(y0,y1)+'px';box.style.width=Math.abs(x1-x0)+'px';box.style.height=Math.abs(y1-y0)+'px'};lay();
+  d.onpointermove=ev=>{x1=Math.max(0,Math.min(r.width,ev.clientX-r.left));y1=Math.max(0,Math.min(r.height,ev.clientY-r.top));lay()};
+  d.onpointerup=d.onpointercancel=async ev=>{d.onpointermove=d.onpointerup=d.onpointercancel=null;box.remove();if(ev.type!=='pointerup')return;
+    const w=Math.abs(x1-x0),h=Math.abs(y1-y0);if(w<12||h<12){toast('Retângulo muito pequeno: arrasta à volta do que queres colar.');return}
+    cutToPage(+d.dataset.n,Math.min(x0,x1)/r.width,Math.min(y0,y1)/r.height,w/r.width,h/r.height)}});
+async function cutToPage(n,fx,fy,fw,fh){const p=visiblePage(),nb=cur;if(!p)return;stat('A recortar…');
+  try{const pg=await SD.doc.getPage(n),v1=pg.getViewport({scale:1}),sc=Math.min(8,1600/(fw*v1.width)),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(fw*vp.width));c.height=Math.max(1,Math.round(fh*vp.height));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp,transform:[1,0,0,1,-fx*vp.width,-fy*vp.height]}).promise;const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),up=await assets.upload(b);if(cur!==nb)return;
+    const nm=(($('#sDoc').selectedOptions[0]||{}).textContent||'PDF')+' - pág. '+n;placeImage(p,up.id,c.width,c.height,cleanName(nm));
+    SD.cut=false;sideUI();stat('');toast('Recorte colado na folha '+(p.n+1)+'. Arrasta-o para o pôr no sítio.')}
+  catch(e){stat('');toast('Não foi possível recortar.')}}
+
+/* ---------- ver folhas: ir, mudar a ordem e marcar ---------- */
+let shOnly=false;
+function sheetsShow(){finishEdit();$('#shTitle').textContent='Folhas de “'+(cur.title||'Sem nome')+'”';$('#sheets').hidden=false;sheetsUI()}
+function sheetsUI(){const g=$('#shGrid'),list=pages.filter(p=>!shOnly||p.mk);$('#shMk').setAttribute('aria-pressed',shOnly);
+  if(!list.length){g.innerHTML='<div class="empty"><strong>Nenhuma folha marcada</strong><p style="margin:0">Marca uma folha com «☆ Marcar», em baixo, ou com a estrela de cada folha aqui.</p></div>';return}
+  g.innerHTML='';list.forEach(p=>{const i=pages.indexOf(p),d=document.createElement('div');d.className='sh';
+    d.innerHTML=`<button type="button" class="th${i===cI?' cur':''}" data-go="${i}" aria-label="Abrir a folha ${i+1}"></button><div class="row2"><b>Folha ${i+1}</b><button type="button" class="mk" data-mk="${i}" aria-pressed="${!!p.mk}" aria-label="${p.mk?'Tirar marcador':'Marcar folha'}">${p.mk?'★':'☆'}</button><button type="button" data-mv="${i}" data-d="-1" aria-label="Passar para trás"${i?'':' disabled'}>‹</button><button type="button" data-mv="${i}" data-d="1" aria-label="Passar para a frente"${i<pages.length-1?'':' disabled'}>›</button></div>`;
+    const c=document.createElement('canvas'),k=300/PW;c.width=300;c.height=Math.round(PH*k);render(c.getContext('2d'),k,p,false);d.firstChild.appendChild(c);g.appendChild(d)})}
+function movePage(i,dir){const j=i+dir;if(j<0||j>=pages.length)return;const keep=pages[cI];structural();
+  const [p]=pages.splice(i,1);pages.splice(j,0,p);pages.forEach(q=>pagesEl.appendChild(q.wrap));renumber();
+  for(let k=Math.min(i,j);k<=Math.max(i,j);k++)savePage(pages[k]);saveMeta();cI=-1;showPage(pages.indexOf(keep));sheetsUI()}
+$('#sheetsBtn').onclick=sheetsShow;
+$('#shBack').onclick=()=>{$('#sheets').hidden=true};
+$('#shMk').onclick=()=>{shOnly=!shOnly;sheetsUI()};
+$('#shGrid').onclick=e=>{const g=e.target.closest('[data-go]'),m=e.target.closest('[data-mk]'),v=e.target.closest('[data-mv]');
+  if(g){$('#sheets').hidden=true;showPage(+g.dataset.go)}
+  else if(m){const p=pages[+m.dataset.mk];p.mk=!p.mk;savePage(p);saveMeta();navUpd();sheetsUI()}
+  else if(v)movePage(+v.dataset.mv,+v.dataset.d)};
+
 /* ---------- export ---------- */
 async function buildPdf(){if(!window.jspdf)throw 0;const used=new Set();pages.forEach(p=>{if(p.bg)used.add(p.bg.a);p.items.forEach(i=>used.add(i.a))});
   await Promise.all([...used].map(async a=>{const u=await assetURL(a);if(!u)return;const im=IMG[a]||(IMG[a]=new Image());if(!im.src)im.src=u;await im.decode().catch(()=>{})}));
@@ -829,6 +941,7 @@ $('#origs').onclick=()=>{const rows=[];
   pages.forEach(p=>p.items.forEach(i=>row('Folha '+(p.n+1)+' · '+i.nm,i.d||DRV[i.id],i.o)));
   pages.forEach(p=>p.au.forEach(o=>row('Folha '+(p.n+1)+' · gravação de '+mmss(o.d),null,o.a)));
   sanPdfs(cur.pdfs).forEach(o=>row('PDF · '+o.nm,o.d,o.o));
+  sanRefs(cur.refs).forEach(o=>row('PDF de consulta · '+o.nm,null,o.o));
   (cur.exports||[]).forEach(o=>{const d=sanD(o&&o.d);if(d&&d.url)rows.push({nm:'Último PDF exportado',url:d.url,where:'Drive'})});
   dialog(`<h2>Originais</h2>${rows.length?`<ul class="list">${rows.map(r=>`<li><span>${esc(r.nm)}</span>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir (${esc(r.where)})</a>`:r.o?`<a target="_blank" rel="noopener" data-oa="${esc(r.o)}">Abrir (${esc(r.where)})</a>`:'<span style="color:var(--muted)">—</span>'}</li>`).join('')}</ul>`:'<p>Este caderno ainda não tem fotos, PDFs nem gravações.</p>'}<div class="acts"><button type="button" class="ghost" data-x>Fechar</button></div>`,f=>{
     f.querySelectorAll('[data-oa]').forEach(l=>assetURL(l.dataset.oa).then(u=>{if(u)l.href=u;else l.replaceWith('não está neste aparelho')}))})};
@@ -897,7 +1010,7 @@ $('#paper').innerHTML=Object.entries(PAPERS).map(([k,v])=>`<option value="${k}">
 $('#paper').onchange=e=>{cur.paper=e.target.value;pages.forEach(draw);saveMeta()};
 $('#psize').onchange=e=>{finishEdit();cur.size=e.target.value;lastW=pageW();pages.forEach(p=>sizePage(p,lastW));placeSel();saveMeta()};
 $('#addPage').onclick=()=>{newPage();showPage(pages.length-1,1)};
-$('#back').onclick=()=>{if(rec){recStop().then(()=>$('#back').click());return}player.pause();finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
+$('#back').onclick=()=>{if(rec){recStop().then(()=>$('#back').click());return}player.pause();sideHide();$('#sheets').hidden=true;SD.o='';finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
 $('#title').onclick=()=>editNb(cur);
 const stat=t=>{$('#stat').textContent=t};
 let tt;function toast(t,ms=4500,act){const el=$('#toast');el.textContent=t;el.hidden=false;
@@ -1005,7 +1118,7 @@ function confirmDelFd(fd){const up=fdParent(fd),kids=fds.filter(f=>fdParent(f)==
       fds=fds.filter(x=>x!==fd);if(curFd===fd.id)curFd=up;shelf();try{await S.del('fd_'+fd.id)}catch(err){toast('Não foi possível apagar a pasta.')}}})}
 function confirmDel(nb){dialog(`<h2>Apagar “${esc(nb.title||'Sem nome')}”?</h2><p>As ${+nb.pages||1} folhas deste caderno são apagadas de vez. Os originais que estão no Google Drive ficam lá.</p><div class="acts"><button type="button" class="ghost" data-x>Cancelar</button><button class="ghost danger">Apagar</button></div>`,(f,close)=>{
   f.onsubmit=async e=>{e.preventDefault();close();if(cur===nb)$('#back').click();shelf('A apagar…');
-    try{const ps=await S.query('nb',nb.id);const ids=new Set(),origs=new Set();ps.forEach(p=>{const b=sanBg(p.bg);if(b)ids.add(b.a);sanIm(p.im).forEach(i=>{ids.add(i.a);if(i.o)origs.add(i.o)});sanAu(p.au).forEach(o=>origs.add(o.a))});sanPdfs(nb.pdfs).forEach(o=>{if(o.o)origs.add(o.o)});
+    try{const ps=await S.query('nb',nb.id);const ids=new Set(),origs=new Set();ps.forEach(p=>{const b=sanBg(p.bg);if(b)ids.add(b.a);sanIm(p.im).forEach(i=>{ids.add(i.a);if(i.o)origs.add(i.o)});sanAu(p.au).forEach(o=>origs.add(o.a))});sanPdfs(nb.pdfs).forEach(o=>{if(o.o)origs.add(o.o)});sanRefs(nb.refs).forEach(o=>origs.add(o.o));
       for(const p of ps)await S.del(p.id);await S.del('nb_'+nb.id);for(const a of ids)await assets.delete(a);for(const a of origs)await assets.forget(a);}catch(err){toast('Não foi possível apagar tudo.')}loadLib()}})}
 $('#newNb').onclick=()=>editNb(null);
 $('#newFd').onclick=()=>editFd(null);
