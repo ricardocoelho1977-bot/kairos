@@ -69,9 +69,9 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .pt-circ{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Ccircle cx='28' cy='28' r='20' fill='none' stroke='%23fff' stroke-opacity='.32' stroke-width='3'/%3E%3C/svg%3E")}
 .pv{width:46px;height:60px;border-radius:3px 8px 8px 3px;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line-2),inset 6px 0 0 #0002}
 .pv.on{box-shadow:0 0 0 3px var(--accent),inset 6px 0 0 #0002}
-.cover .lga{position:absolute;left:26px;bottom:56px;width:min(62%,120px);height:auto}
-.cover .lbl{display:block;background:#fff;color:#17212b;border-radius:3px;padding:8px 10px;font:700 18px/1.15 var(--f-head);overflow-wrap:anywhere}
-.cover .meta{position:absolute;left:26px;right:10px;bottom:12px;font-size:13px;opacity:.95}
+.cover .lga{position:absolute;left:26px;bottom:16px;width:min(62%,120px);height:auto}
+/* nome na cor da capa (tapa o desenho por baixo), letra branca */
+.cover .lbl{display:block;background-color:inherit;color:#fff;border-radius:3px;padding:8px 10px;font:700 20px/1.15 var(--f-head);overflow-wrap:anywhere;box-shadow:0 0 0 1px #ffffff40}
 .more{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#0004;color:#fff;font-size:18px;line-height:1}
 .folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:28px}
 .folders:empty{display:none}
@@ -215,7 +215,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
   /* caderno no telefone: os separadores descem para uma linha própria */
   .b1{grid-template-columns:1fr auto}.tabs{grid-column:1/-1;grid-row:2;justify-content:center}.tabs button{padding:0 10px;font-size:14px}
   .b2{flex-wrap:wrap}.pan{flex-basis:100%}.b2r{margin-left:auto}
-  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:16px}}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:17px}}
 </style>
 </head>
 <body>
@@ -283,14 +283,14 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const PW=1000,PH=1414,LIMIT=230000;
 const PENS=['#1b1f23','#1f4fd1','#d6342c','#1c8a4a','#8a3ffc'];
 const HLS=['#ffe14d','#7ef0a8','#ff9ecf','#7cc8ff'];
-const CN={'#1b1f23':'Preto','#1f4fd1':'Azul','#d6342c':'Vermelho','#1c8a4a':'Verde','#8a3ffc':'Roxo','#ffe14d':'Amarelo','#7ef0a8':'Verde','#ff9ecf':'Rosa','#7cc8ff':'Azul','#ff6f59':'Coral','#2f6f62':'Verde-escuro','#3b5bdb':'Azul','#e0a526':'Mostarda','#7b4fb0':'Roxo','#2b2d31':'Grafite','#3b6e8f':'Azul-petróleo','#c25b3f':'Tijolo','#5a7d3a':'Verde-oliva','#8a5a9e':'Lilás','#b38420':'Ocre','#4a4f55':'Cinzento','#e8741c':'Laranja','#1d4f91':'Azul-escuro','#c2185b':'Framboesa','#00838f':'Turquesa','#6d4c41':'Castanho','#78909c':'Cinzento-azulado'};
+const CN={'#1b1f23':'Preto','#1f4fd1':'Azul','#d6342c':'Vermelho','#1c8a4a':'Verde','#8a3ffc':'Roxo','#ffe14d':'Amarelo','#7ef0a8':'Verde','#ff9ecf':'Rosa','#7cc8ff':'Azul','#ff6f59':'Coral','#2f6f62':'Verde-escuro','#3b5bdb':'Azul','#e0a526':'Mostarda','#7b4fb0':'Roxo','#2b2d31':'Grafite','#3b6e8f':'Azul-petróleo','#c25b3f':'Tijolo','#5a7d3a':'Verde-oliva','#8a5a9e':'Lilás','#b38420':'Ocre','#4a4f55':'Cinzento','#e8741c':'Laranja','#1d4f91':'Azul-escuro','#c2185b':'Framboesa','#00838f':'Turquesa','#6d4c41':'Castanho','#78909c':'Cinzento-azulado','#464646':'Cinzento Anteros'};
 const cn=c=>CN[c]||c;
 const SIZES={pen:[2,3.5,6],hl:[16,24,34],eraser:[10,22,40],text:[22,28,40]};
 const PTYPES={p:'Esferográfica',l:'Lápis',f:'Feltro',t:'Tinteiro'},EMODES={s:'Traço inteiro',a:'Só uma parte'};
 const PAPERS={blank:'Branca',grid:'Quadrículas 5 mm',lines:'Linhas 8 mm',dots:'Pontos'};
 const SIZESP={a4:'A4',a5:'A5'};
 const sf=()=>cur&&cur.size==='a5'?1.42:1;
-const COVERS=['#ff6f59','#e8741c','#e0a526','#5a7d3a','#2f6f62','#00838f','#3b5bdb','#1d4f91','#7b4fb0','#c2185b','#6d4c41','#78909c','#2b2d31'];
+const COVERS=['#ff6f59','#e8741c','#e0a526','#5a7d3a','#2f6f62','#00838f','#3b5bdb','#1d4f91','#7b4fb0','#c2185b','#6d4c41','#78909c','#464646','#2b2d31'];
 // desenhos da capa, por cima da cor
 const PATS={liso:'Liso',riscas:'Riscas',faixa:'Faixa',pontos:'Pontos',grelha:'Quadrícula',xadrez:'Xadrez',ondas:'Ondas',tri:'Triângulos',los:'Losangos',circ:'Círculos'};
 const ptCls=k=>PATS[k]&&k!=='liso'?' pt-'+k:'';
@@ -1048,7 +1048,7 @@ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const tagsOf=n=>Array.isArray(n.tags)?[...new Set(n.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,24)))].slice(0,10):[];
 const allTags=()=>[...new Set(nbs.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b,'pt'));
 let q='',qTag='';
-const coverHTML=(n,where)=>`<div class="book"><button class="cover${ptCls(n.pat)}" data-open="${esc(n.id)}" style="background-color:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span>${tagsOf(n).length?`<span class="tgs">${tagsOf(n).map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''}${where?`<span class="where">${esc(fdLabel(n.folder)||'Estante principal')}</span>`:''}${n.logo?'<img class="lga" src="anteros.png" alt="Anteros" width="120" height="23">':''}<span class="meta">${n.size==='a5'?'A5':'A4'} · ${+n.pages||1} ${(+n.pages||1)===1?'folha':'folhas'} · ${esc(new Date(+n.updated||Date.now()).toLocaleDateString('pt-PT'))}</span></button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`;
+const coverHTML=(n,where)=>`<div class="book"><button class="cover${ptCls(n.pat)}" data-open="${esc(n.id)}" style="background-color:${COVERS.includes(n.cover)?n.cover:COVERS[0]}"><span class="lbl">${esc(n.title||'Sem nome')}</span>${tagsOf(n).length?`<span class="tgs">${tagsOf(n).map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''}${where?`<span class="where">${esc(fdLabel(n.folder)||'Estante principal')}</span>`:''}${n.logo?'<img class="lga" src="anteros.png" alt="Anteros" width="120" height="23">':''}</button><button class="more" data-edit="${esc(n.id)}" aria-label="Opções do caderno">⋯</button></div>`;
 function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   const path=fdPath(curFd);
   const up=path.length>1?path[path.length-2].id:'',here_=path[path.length-1];
