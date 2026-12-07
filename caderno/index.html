@@ -33,15 +33,15 @@ a{color:inherit}
 h1,h2{font-family:var(--f-head)}
 
 /* barra de topo (igual à da Kairos) */
-header.top{position:sticky;top:0;z-index:5;background:var(--card);color:var(--ink);border-bottom:3px solid var(--accent);display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:76px}
-header.top h1{flex:1;min-width:0;margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top{position:sticky;top:0;z-index:5;background:var(--card);color:var(--ink);border-bottom:3px solid var(--accent);display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:62px}
+header.top h1{flex:1;min-width:0;margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
-.crumb{display:flex;align-items:center;gap:2px;font:400 15px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;margin-bottom:2px}
+.crumb{display:flex;align-items:center;gap:2px;font:400 14px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;margin-bottom:2px}
 .crumb button{background:none;border:0;padding:2px 0;color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--line-2);overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .crumb button:first-child{flex:none}
 .crumb i{flex:none;font-style:normal;opacity:.6;margin:0 4px}
-.iconbtn{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;background:transparent;color:var(--ink);border:1.5px solid var(--line-2);border-radius:8px}
-.iconbtn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;background:transparent;color:var(--ink);border:1.5px solid var(--line-2);border-radius:8px}
+.iconbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent)}
 .iconbtn:active{background:var(--sunk)}
 .sync{flex:none;border:0;border-radius:20px;background:var(--sunk);color:var(--ink);font-size:14px;font-weight:500;padding:8px 14px;min-height:40px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -73,29 +73,35 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .empty strong{display:block;font:700 20px/1.2 var(--f-head);color:var(--ink);margin-bottom:6px}
 .note{margin:0 0 18px;padding:10px 14px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:14px}
 
-/* caderno aberto: barra de ferramentas */
-.bar{position:relative;z-index:5;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px max(1.5vw,10px) 0;background:var(--card);color:var(--ink);border-bottom:3px solid var(--accent)}
-/* as ferramentas passam para a linha seguinte quando não cabem: nada fica cortado */
-.row{order:9;flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 0 8px;border-top:1px solid var(--line)}
-.row>*{flex:none}
-.grp{display:flex;align-items:center;gap:4px}
-.tb{min-width:44px;height:48px;border:1px solid transparent;border-radius:8px;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:14px;font-weight:500}
-.tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tb:hover{border-color:var(--line-2)}
-.tb.on{background:var(--accent-soft);border:2px solid var(--accent)}
-.tb.tool{flex-direction:column;gap:1px;height:56px;min-width:60px;padding:3px 6px}
-.tb.tool svg{width:26px;height:26px}
+/* caderno aberto: duas linhas finas. Em cima: voltar, nome, separadores, sincronizar e tema.
+   Em baixo: só as ferramentas do separador escolhido, ao centro, e anular/refazer à direita. */
+.bar{position:relative;z-index:5;flex:none;background:var(--card);color:var(--ink);border-bottom:3px solid var(--accent)}
+.b1{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:4px max(1.5vw,8px);min-height:52px}
+.bl,.br{display:flex;align-items:center;gap:8px;min-width:0}.br{justify-content:flex-end}
+.bar .iconbtn{width:44px;height:44px;border:0;border-radius:8px}.bar .iconbtn:hover{background:var(--sunk)}
+.bar .iconbtn svg{width:26px;height:26px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:none;color:var(--muted);font-weight:500;font-size:15px;min-height:44px;padding:0 14px;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.tabs button:hover{color:var(--ink)}
+.b2{display:flex;align-items:center;gap:8px;padding:2px max(1.5vw,8px) 4px;border-top:1px solid var(--line);min-height:48px}
+.pan{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px}
+.b2r{display:flex;align-items:center;gap:2px;flex:none}
+.grp{display:flex;align-items:center;gap:2px}
+.tb{min-width:40px;height:40px;border:2px solid transparent;border-radius:6px;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:14px;font-weight:500;flex:none}
+.tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb:hover{background:var(--sunk)}
+.tb.tool{width:44px;padding:0}
+.tb.tool svg{width:24px;height:24px}
 .tb.tool svg .ink{stroke:var(--ink)}
-.tb.tool small{font-size:11.5px;line-height:1.1;font-weight:600;color:var(--muted)}
-.tb.tool.on{background:var(--accent-soft);border:3px solid var(--accent)}
-.tb.tool.on small{color:var(--ink);font-weight:700}
+.tb.on,.tb.tool.on{background:var(--accent-soft);border-color:var(--accent)}
 .tb:disabled{opacity:.35}
-.ttl{flex:1;text-align:left;color:inherit;font:700 24px/1.1 var(--f-head);padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;height:52px}
-.sep{width:1px;height:30px;background:var(--line);margin:0 4px}
+.ttl{flex:1;min-width:0;text-align:left;color:inherit;font:700 18px/1.1 var(--f-head);padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;height:44px}
+.sep{width:1px;height:26px;background:var(--line);margin:0 6px;flex:none}
 /* cores e espessuras: a escolhida tem anel laranja bem visível */
-.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line-2)}
+.sw{width:30px;height:30px;margin:0 2px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line-2)}
 .sw.on{box-shadow:0 0 0 3px var(--accent)}
-.sz{width:44px;height:48px;border:2px solid transparent;background:none;border-radius:8px;display:inline-grid;place-items:center;color:var(--ink)}
+.sz{width:40px;height:40px;border:2px solid transparent;background:none;border-radius:8px;display:inline-grid;place-items:center;color:var(--ink)}
 .sz i{display:block;border-radius:50%;background:currentColor}
 .sz.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px solid var(--line-2);padding:0 12px;font-size:15px}
@@ -150,11 +156,13 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 .big button:hover{border-color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:6px;font-size:14px;z-index:30;max-width:90vw;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 @media(max-width:600px){
-  header.top{gap:6px;padding:8px 10px}header.top .iconbtn,.bar .iconbtn{width:46px;height:46px}header.top .iconbtn svg,.bar .iconbtn svg{width:26px;height:26px}header.top h1{font-size:20px}header.top .sync,.bar .sync{max-width:40vw;padding:8px 10px}
+  header.top{gap:6px;padding:6px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}.sync{max-width:40vw;padding:6px 10px}
   /* telefone: dentro de pastas, o nome passa para uma linha própria, grande e inteiro */
   header.top:has(.crumb){flex-wrap:wrap;row-gap:4px}header.top:has(.crumb) h1{order:9;flex-basis:100%;white-space:normal}header.top:has(.crumb) .sync{margin-left:auto}
-  .ttl{font-size:20px}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:16px}
-  .tb:has(>span){flex-direction:column;gap:1px;height:56px;padding:3px 6px}.tb>span{font-size:11px;line-height:1.1;font-weight:600;color:var(--muted)}}
+  /* caderno no telefone: os separadores descem para uma linha própria */
+  .b1{grid-template-columns:1fr auto}.tabs{grid-column:1/-1;grid-row:2;justify-content:center}.tabs button{padding:0 10px;font-size:14px}
+  .b2{flex-wrap:wrap}.pan{flex-basis:100%}.b2r{margin-left:auto}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:16px}}
 </style>
 </head>
 <body>
@@ -169,35 +177,28 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 </div>
 
 <section id="view" hidden>
-  <div class="bar"><button type="button" class="iconbtn" id="back" aria-label="Voltar aos cadernos" title="Voltar aos cadernos"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button class="ttl" id="title" title="Mudar nome"></button><div class="row">
-    <button class="tb tool" data-tool="pen" aria-label="Caneta"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-4.3L16 4.9a2 2 0 012.8 0l.3.3a2 2 0 010 2.8L8.8 18.3z" fill="#1f4fd1" stroke="#163a9e" stroke-width="1.2"/><path d="M4.5 19.5l1.2-4.3 3.1 3.1z" fill="#1b1f23" stroke="none"/></svg><small>Caneta</small></button>
-    <button class="tb tool" data-tool="hl" aria-label="Marcador"><svg viewBox="0 0 24 24"><path d="M6 20.5h12" stroke="#f2c200" stroke-width="3.2"/><path d="M8.2 14.6l8.3-10.2 3.4 3-8.6 9.9z" fill="#ffd83d" stroke="#b38f00" stroke-width="1.2"/><path d="M8.2 14.6l3.1 2.7-1.3 1.6H6.4l.4-2.6z" fill="#3a3a3a" stroke="none"/></svg><small>Marcador</small></button>
-    <button class="tb tool" data-tool="eraser" aria-label="Borracha"><svg viewBox="0 0 24 24"><g transform="rotate(-35 12 12)"><rect x="3" y="8" width="11" height="8" rx="1.6" fill="#ff8fa3" stroke="#c94f68" stroke-width="1.2"/><rect x="13" y="8" width="8" height="8" rx="1.6" fill="#4f7cff" stroke="#2f55c4" stroke-width="1.2"/></g><path d="M4 21h16" stroke="#9aa3ab" stroke-width="1.4" stroke-dasharray="2 2"/></svg><small>Borracha</small></button>
-    <button class="tb tool" data-tool="text" aria-label="Texto" title="Texto (teclado)"><svg viewBox="0 0 24 24"><path class="ink" d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6" stroke-width="2.4"/></svg><small>Texto</small></button>
-    <button class="tb tool" data-tool="lasso" aria-label="Laço: selecionar e mover" title="Laço: rodeia para selecionar e mover"><svg viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 2.6 8.5 5.8S17 15 12 15 3.5 12.5 3.5 9.3 7 3.5 12 3.5z" stroke="#e8741c" stroke-width="2" stroke-dasharray="3 2.4" fill="#e8741c22"/><path d="M7.5 14c-1.2 2 0 4 2 4s2.2 1.8 1 3.2" stroke="#e8741c" stroke-width="2"/></svg><small>Laço</small></button>
-    <button class="tb tool" data-tool="sel" aria-label="Mover fotos e textos"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="#1c8a4a" stroke="#136338" stroke-width="1.2"/></svg><small>Mover</small></button>
-    <span class="sep"></span>
-    <span id="colors" class="grp"></span>
-    <span id="sizes" class="grp"></span>
-    <span class="sep"></span>
-    <button class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button>
-    <button class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button>
-    <span class="sep"></span>
-    <button class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button>
-    <button class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button>
-    <button class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button>
-    <select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select>
-    <select class="tb" id="paper" aria-label="Tipo de folha"></select>
-    <button class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button>
-    <span class="sep"></span>
-    <button class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button>
-    <button class="tb zl" id="zoomL" title="Voltar a 100%">100%</button>
-    <button class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
-    <span class="sep"></span>
-    <button class="tb" id="origs" title="Fotos e PDFs originais (Google Drive)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Originais</span></button>
-    <button class="tb" id="exp" title="Exportar PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Exportar</span></button>
-    <span class="stat" id="stat"></span>
-  </div><button type="button" class="sync" data-sync></button><button type="button" class="iconbtn" data-tema></button></div>
+  <div class="bar">
+    <div class="b1">
+      <div class="bl"><button type="button" class="iconbtn" id="back" aria-label="Voltar aos cadernos" title="Voltar aos cadernos"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button class="ttl" id="title" title="Mudar nome"></button></div>
+      <div class="tabs" role="tablist" aria-label="Barra de ferramentas"><button type="button" role="tab" data-tab="esc" aria-selected="true">Escrever</button><button type="button" role="tab" data-tab="ins" aria-selected="false">Inserir</button><button type="button" role="tab" data-tab="fol" aria-selected="false">Folha</button><button type="button" role="tab" data-tab="fic" aria-selected="false">Ficheiro</button></div>
+      <div class="br"><button type="button" class="sync" data-sync></button><button type="button" class="iconbtn" data-tema></button></div>
+    </div>
+    <div class="b2">
+      <div class="pan" data-pan="esc">
+      <button type="button" class="tb tool" data-tool="pen" title="Caneta" aria-label="Caneta"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-4.3L16 4.9a2 2 0 012.8 0l.3.3a2 2 0 010 2.8L8.8 18.3z" fill="#1f4fd1" stroke="#163a9e" stroke-width="1.2"/><path d="M4.5 19.5l1.2-4.3 3.1 3.1z" fill="#1b1f23" stroke="none"/></svg></button>
+      <button type="button" class="tb tool" data-tool="hl" title="Marcador" aria-label="Marcador"><svg viewBox="0 0 24 24"><path d="M6 20.5h12" stroke="#f2c200" stroke-width="3.2"/><path d="M8.2 14.6l8.3-10.2 3.4 3-8.6 9.9z" fill="#ffd83d" stroke="#b38f00" stroke-width="1.2"/><path d="M8.2 14.6l3.1 2.7-1.3 1.6H6.4l.4-2.6z" fill="#3a3a3a" stroke="none"/></svg></button>
+      <button type="button" class="tb tool" data-tool="eraser" title="Borracha" aria-label="Borracha"><svg viewBox="0 0 24 24"><g transform="rotate(-35 12 12)"><rect x="3" y="8" width="11" height="8" rx="1.6" fill="#ff8fa3" stroke="#c94f68" stroke-width="1.2"/><rect x="13" y="8" width="8" height="8" rx="1.6" fill="#4f7cff" stroke="#2f55c4" stroke-width="1.2"/></g><path d="M4 21h16" stroke="#9aa3ab" stroke-width="1.4" stroke-dasharray="2 2"/></svg></button>
+      <button type="button" class="tb tool" data-tool="text" aria-label="Texto" title="Texto (teclado)"><svg viewBox="0 0 24 24"><path class="ink" d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6" stroke-width="2.4"/></svg></button>
+      <button type="button" class="tb tool" data-tool="lasso" aria-label="Laço: selecionar e mover" title="Laço: rodeia para selecionar e mover"><svg viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 2.6 8.5 5.8S17 15 12 15 3.5 12.5 3.5 9.3 7 3.5 12 3.5z" stroke="#e8741c" stroke-width="2" stroke-dasharray="3 2.4" fill="#e8741c22"/><path d="M7.5 14c-1.2 2 0 4 2 4s2.2 1.8 1 3.2" stroke="#e8741c" stroke-width="2"/></svg></button>
+      <button type="button" class="tb tool" data-tool="sel" title="Mover fotos e textos" aria-label="Mover fotos e textos"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="#1c8a4a" stroke="#136338" stroke-width="1.2"/></svg></button>
+      <span class="sep"></span><span id="colors" class="grp"></span><span id="sizes" class="grp"></span>
+      </div>
+      <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button></div>
+      <div class="pan" data-pan="fol" hidden><select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select><select class="tb" id="paper" aria-label="Tipo de folha"></select><button type="button" class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button><span class="sep"></span><button type="button" class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button><button type="button" class="tb zl" id="zoomL" title="Voltar a 100%">100%</button><button type="button" class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button></div>
+      <div class="pan" data-pan="fic" hidden><button type="button" class="tb" id="origs" title="Fotos e PDFs originais (Google Drive)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Originais</span></button><button type="button" class="tb" id="exp" title="Exportar PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Exportar</span></button></div>
+      <div class="b2r"><span class="stat" id="stat"></span><button type="button" class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button><button type="button" class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button></div>
+    </div>
+  </div>
   <div class="pages" id="pages"></div>
   <div class="nav"><button type="button" class="arr" id="prevP" aria-label="Folha anterior">‹</button><span id="pgInd">Folha 1 de 1</span><button type="button" class="arr" id="nextP" aria-label="Folha seguinte">›</button><button type="button" id="insP">+ Folha a seguir</button><button type="button" id="delP">Apagar folha</button></div>
 </section>
@@ -754,6 +755,9 @@ function tools(){
   $('#sizes').innerHTML=(SIZES[tool]||[]).map((s,i)=>`<button class="sz${i===szi[tool]?' on':''}" data-s="${i}" aria-label="Espessura ${i+1}"><i style="width:${6+i*6}px;height:${6+i*6}px"></i></button>`).join('');
   $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;
   $('#finger').classList.toggle('on',finger);$('#finger').setAttribute('aria-pressed',finger)}
+$('.tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b===t));
+  document.querySelectorAll('[data-pan]').forEach(p=>p.hidden=p.dataset.pan!==t.dataset.tab)};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{finishEdit();tool=b.dataset.tool;if(tool!=='sel')clearSel();if(tool!=='lasso')clearLasso();tools()});
 $('#colors').addEventListener('pointerdown',e=>{if(editing)e.preventDefault()});
 $('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col[tool]=b.dataset.c;if(editing&&tool==='text'){editing.tx.c=b.dataset.c;editing.ta.style.color=b.dataset.c}tools()};

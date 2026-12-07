@@ -163,15 +163,15 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 h1,h2,h3,.modal h3{font-family:var(--f-head)}
 /* barra de topo: branca com linha laranja */
 header.top{background:var(--hdr);color:var(--hdr-ink);border-bottom:3px solid var(--accent);top:env(safe-area-inset-top,0px)}
-header.top{min-height:76px;gap:12px}
-header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;font-size:24px}
-header.top .crumb.path{font-size:15px;margin-bottom:2px}
+header.top{min-height:62px;gap:10px;padding-top:8px;padding-bottom:8px}
+header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;font-size:22px}
+header.top .crumb.path{font-size:14px;margin-bottom:2px}
 header.top .crumb.path button{text-decoration-color:var(--line-2)}
 .sync{background:var(--sunk);color:var(--ink);font-size:14px;font-weight:500;padding:8px 14px;min-height:40px;font-variant-numeric:tabular-nums}
 .sync.warn{background:var(--warn-soft);color:#a86400}
-.iconbtn{color:var(--hdr-ink);border:1.5px solid var(--line-2);border-radius:8px;width:52px;height:52px}
-.iconbtn svg{width:30px;height:30px}
-@media (max-width:600px){header.top{gap:6px;padding:8px 10px}header.top .iconbtn{width:46px;height:46px}header.top .iconbtn svg{width:26px;height:26px}header.top h1{font-size:20px}header.top .sync{max-width:40vw;padding:8px 10px}
+.iconbtn{color:var(--hdr-ink);border:1.5px solid var(--line-2);border-radius:8px;width:46px;height:46px}
+.iconbtn svg{width:26px;height:26px}
+@media (max-width:600px){header.top{gap:6px;padding:8px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}header.top .sync{max-width:40vw;padding:8px 10px}
   /* telefone: dentro de pastas, o nome passa para uma linha própria, grande e inteiro */
   header.top:has(.crumb){flex-wrap:wrap;row-gap:4px}header.top:has(.crumb) h1{order:9;flex-basis:100%;white-space:normal}header.top:has(.crumb) .sync{margin-left:auto}}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent)}
