@@ -17,13 +17,11 @@ img{max-width:100%}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--f-body);-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 header.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:60px}
-header.top h1{font-size:19px;margin:0;font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header.top .crumb.path{display:flex;align-items:center;gap:2px;white-space:nowrap;overflow:hidden}
-header.top .crumb.path button{background:none;border:0;color:inherit;font:inherit;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(255,255,255,.35);max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header.top .crumb.path button{flex:0 1 auto;min-width:0}header.top .crumb.path button:first-child{flex:none}
-header.top .tl{display:flex;align-items:center;gap:8px}header.top .tn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}header.top .tl .btn{flex:none;min-height:40px;width:42px}
-header.top .crumb.path i{flex:none;font-style:normal;opacity:.6;margin:0 4px}
-header.top .crumb{font-size:12px;display:block;font-weight:400;color:var(--muted)}
+header.top h1{font-size:19px;margin:0;font-weight:650;flex:1;min-width:0;white-space:nowrap;display:flex;align-items:center;gap:8px}
+header.top .crumb{display:flex;align-items:center;flex:0 1 auto;min-width:0;font-weight:600}
+header.top .crumb button{background:none;border:0;color:inherit;font:inherit;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;text-decoration-color:var(--line-2);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.top .tl{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0}header.top .tn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}header.top .tl .btn{flex:none;min-height:40px;width:42px}
+header.top .crumb i{flex:none;font-style:normal;color:var(--muted);margin:0 0 0 8px}
 .sync{font-size:12px;background:rgba(255,255,255,.12);border-radius:20px;padding:5px 10px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 .sync:empty{display:none}
 button.sync{border:0;font-family:inherit;cursor:pointer}
@@ -171,15 +169,13 @@ h1,h2,h3,.modal h3{font-family:var(--f-head)}
 header.top{background:var(--hdr);color:var(--hdr-ink);border-bottom:3px solid var(--accent);top:env(safe-area-inset-top,0px)}
 header.top{min-height:62px;gap:10px;padding-top:8px;padding-bottom:8px}
 header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;font-size:22px}
-header.top .crumb.path{font-size:14px;margin-bottom:2px}
-header.top .crumb.path button{text-decoration-color:var(--line-2)}
 .sync{background:var(--sunk);color:var(--ink);font-size:14px;font-weight:500;padding:8px 14px;min-height:40px;font-variant-numeric:tabular-nums}
 .sync.warn{background:var(--warn-soft);color:#a86400}
 .iconbtn{color:var(--hdr-ink);border:1.5px solid var(--line-2);border-radius:8px;width:46px;height:46px}
 .iconbtn svg{width:26px;height:26px}
 @media (max-width:600px){header.top{gap:6px;padding:8px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}header.top .sync{max-width:40vw;padding:8px 10px}
   /* telefone: dentro de pastas, o nome passa para uma linha própria, grande e inteiro */
-  header.top:has(.crumb){flex-wrap:wrap;row-gap:4px}header.top:has(.crumb) h1{order:9;flex-basis:100%;white-space:normal;font-size:25px;line-height:1.15}header.top:has(.crumb) .sync{margin-left:auto}}
+  header.top:has(#hBack){flex-wrap:wrap;row-gap:4px}header.top:has(#hBack) h1{order:9;flex-basis:100%;flex-wrap:wrap;row-gap:4px;white-space:normal;font-size:25px;line-height:1.15}header.top:has(#hBack) .sync{margin-left:auto}}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent)}
 .iconbtn:active{background:var(--sunk)}
 /* botões */
@@ -1157,10 +1153,10 @@ function go(v){ntCleanup();cur=Object.assign({},v);window.scrollTo(0,0);render()
 let CRUMBS=[];
 function header(title,crumb,backTo,extra='',nav=null){
   const ico=(document.querySelector('link[rel="icon"]')||{}).href;
-  CRUMBS=Array.isArray(crumb)?crumb:[];
-  const cr=CRUMBS.length?`<span class="crumb path">${CRUMBS.map((c,i)=>`<button data-cr="${i}">${esc(c[0])}</button>`).join('<i>›</i>')}<i>›</i></span>`:(crumb?`<span class="crumb">${esc(crumb)}</span>`:'');
+  CRUMBS=crumb||[];
+  const cr=CRUMBS.length?`<span class="crumb">${CRUMBS.map((c,i)=>`<button data-cr="${i}">${esc(c[0])}</button>`).join('<i>›</i>')}<i>›</i></span>`:'';
   return `<header class="top">${backTo?`<button class="iconbtn" id="hBack" aria-label="Voltar">${IC.back}</button><button class="iconbtn" id="hHome" aria-label="Início" title="Início">${IC.home}</button>`:(ico?`<img src="${ico}" alt="" width="40" height="40" style="border-radius:9px;flex:none">`:'')}
-  <h1>${cr}${nav?`<span class="tl"><button class="btn ib nav" data-ln="-1" aria-label="Local anterior" title="${esc(nav[0]?nav[0].nome:'')}" ${nav[0]?'':'disabled'}>‹</button><span class="tn">${esc(title)}</span><button class="btn ib nav" data-ln="1" aria-label="Local seguinte" title="${esc(nav[1]?nav[1].nome:'')}" ${nav[1]?'':'disabled'}>›</button></span>`:esc(title)}</h1><button type="button" class="sync" id="sync" title="${esc(syncLabelFull())}">${syncLabel()}</button>${temaBtn()}${extra}</header>`;}
+  <h1>${cr}${nav?`<span class="tl"><button class="btn ib nav" data-ln="-1" aria-label="Local anterior" title="${esc(nav[0]?nav[0].nome:'')}" ${nav[0]?'':'disabled'}>‹</button><span class="tn">${esc(title)}</span><button class="btn ib nav" data-ln="1" aria-label="Local seguinte" title="${esc(nav[1]?nav[1].nome:'')}" ${nav[1]?'':'disabled'}>›</button></span>`:`<span class="tn">${esc(title)}</span>`}</h1><button type="button" class="sync" id="sync" title="${esc(syncLabelFull())}">${syncLabel()}</button>${temaBtn()}${extra}</header>`;}
 /* tema claro/escuro (o claro é o que se lê ao sol) */
 const escuro=()=>document.documentElement.dataset.theme==='dark';
 const temaBtn=()=>`<button type="button" class="iconbtn" id="hTema" aria-label="${escuro()?'Mudar para claro':'Mudar para escuro'}" title="${escuro()?'Mudar para claro':'Mudar para escuro'}">${escuro()?IC.sun:IC.moon}</button>`;
@@ -1227,7 +1223,7 @@ function renderBin(){
   const fotos=S.bin.fotos.filter(f=>!f.grp).sort((a,b)=>b.del-a.del);
   const nFotos=fr=>S.bin.fotos.filter(f=>f.fracaoId===fr.id).length;
   const vazio=!obras.length&&!pastas.length&&!fotos.length;
-  $('#app').innerHTML=header('Reciclagem',[['Início',{view:'home'}]],true)+`
+  $('#app').innerHTML=header('Reciclagem',null,true)+`
   <main>
    <p class="note" style="margin:0 0 12px">O que apaga fica aqui ${BIN_DAYS} dias e depois é apagado de vez. Toque em <b>Recuperar</b> para devolver ao sítio, com fotos, legendas e anotações.</p>
    ${vazio?'<div class="empty">A reciclagem está vazia.</div>':''}
@@ -1257,7 +1253,7 @@ function renderBin(){
 function renderObra(){
   const o=obraById(cur.obraId);if(!o)return go({view:'home'});
   const fr=locaisDe(o.id);
-  $('#app').innerHTML=header(o.nome,[['Início',{view:'home'}]],true,`<button class="iconbtn" id="hDel" aria-label="Apagar obra" title="Apagar obra">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar obra">${IC.edit}</button>`)+`
+  $('#app').innerHTML=header(o.nome,null,true,`<button class="iconbtn" id="hDel" aria-label="Apagar obra" title="Apagar obra">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar obra">${IC.edit}</button>`)+`
   <main>
    <div class="panel"><h2>Novo local</h2>
     <div class="entry"><input type="text" id="nFr" list="dlFr" placeholder="Ex.: 3.º Esq., Fração K, Garagem, Cobertura…" autocomplete="off"><button class="btn primary" id="bFr">${IC.cam}Entrar</button></div>
@@ -1331,7 +1327,7 @@ async function renderFracao(){
   const first=!$('#thumbs')||$('#app').dataset.fr!==fr.id;
   if(first){
   $('#app').dataset.fr=fr.id;
-  $('#app').innerHTML=header(fr.nome,[['Início',{view:'home'}],[o.nome,{view:'obra',obraId:o.id}]],true,`<button class="iconbtn" id="hDel" aria-label="Apagar local" title="Apagar local">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar local">${IC.edit}</button>`,[ls[li-1],ls[li+1]])+`
+  $('#app').innerHTML=header(fr.nome,[[o.nome,{view:'obra',obraId:o.id}]],true,`<button class="iconbtn" id="hDel" aria-label="Apagar local" title="Apagar local">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar local">${IC.edit}</button>`,[ls[li-1],ls[li+1]])+`
   <main>
    <div class="shoot"><div class="sala"><b>${esc(fr.nome)}</b><span>${esc(o.nome)}</span></div><button class="btn primary" id="bCam">${IC.cam}Tirar foto</button><button class="btn dark" id="bGal">${IC.gal}Galeria</button></div>
    <details class="panel notes" id="ntBox" ${fr.notas?'open':''}><summary>${IC.edit.replace('<svg','<svg width="18" height="18"')}Notas do local <span id="ntSum" style="text-transform:none;letter-spacing:0;font-weight:400">${fr.notas?'· '+fr.notas.length+' car.':''}</span></summary>
@@ -1470,7 +1466,7 @@ function renderExport(){
   const estPerPhoto=EX.qual==='email'?140000:(sel.reduce((a,f)=>a+(f.size||300000),0)/(sel.length||1));
   const share=canShareFiles();
   const falta=[!S.logo&&'o logótipo da Anteros',!S.cfg.empresa&&'o nome da empresa'].filter(Boolean);
-  $('#app').innerHTML=header('Exportar PDF',[['Início',{view:'home'}],[o.nome,{view:'obra',obraId:o.id}]],true)+`
+  $('#app').innerHTML=header('Exportar PDF',[[o.nome,{view:'obra',obraId:o.id}]],true)+`
   <main>
    ${falta.length?`<div class="warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="grow" style="min-width:200px">O PDF vai sair sem ${falta.join(', ').replace(/, ([^,]*)$/,' e $1')}.</span><button class="btn dark" id="bCfgX">${IC.gear}Preencher agora</button></div>`:''}
    <div class="panel"><h2>Locais</h2>
