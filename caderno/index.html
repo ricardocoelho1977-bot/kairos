@@ -168,7 +168,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 .page canvas{display:block;touch-action:none}
 .pages.hand canvas{cursor:grab}.pages.hand canvas:active{cursor:grabbing}
 .page .ov{position:absolute;inset:0;pointer-events:none}
-.ted{position:absolute;z-index:4;border:0;outline:2px dashed var(--accent);outline-offset:4px;background:#ffffffe8;color:#17212b;padding:0;margin:0;font-family:var(--f-body);line-height:1.35;resize:none;overflow:hidden;min-height:1.4em;white-space:pre-wrap;overflow-wrap:break-word}
+.ted{position:absolute;z-index:4;border:0;outline:2px dashed var(--accent);outline-offset:4px;background:#ffffffe8;color:#17212b;padding:0;margin:0;font-family:var(--f-body);line-height:1.35;min-height:1.4em;white-space:pre-wrap;overflow-wrap:break-word;cursor:text}
 .pn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-size:13px;line-height:1.2;color:var(--muted);margin-bottom:12px}
 .pn button{background:var(--card);border:1px solid var(--line-2);color:var(--ink);border-radius:6px;min-height:36px;padding:0 12px;font-size:13px}
 .selbar{position:absolute;z-index:3;display:flex;gap:6px;line-height:1.2;transform:translateY(-100%);padding-bottom:6px}
@@ -550,7 +550,10 @@ function dec(arr){if(!Array.isArray(arr))return[];return arr.map(str=>{if(typeof
 const sanD=d=>d&&typeof d==='object'?{id:okId(d.id)?d.id:'',url:okUrl(d.url),nm:String(d.nm||'').slice(0,200)}:null;
 const sanIm=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,0),y:num(o.y,0),w:Math.max(20,num(o.w,300)),h:Math.max(20,num(o.h,300)),nm:String(o.nm||'foto').slice(0,200),d:sanD(o.d),o:okId(o.o)?o.o:''})):[];
 const sanBg=b=>b&&okId(b.a)?{a:b.a,w:Math.max(1,num(b.w,PW)),h:Math.max(1,num(b.h,PH))}:null;
-const sanTx=a=>Array.isArray(a)?a.filter(o=>o&&typeof o.t==='string').map(o=>({id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),t:o.t.slice(0,8000),c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:'#1b1f23',fs:Math.min(130,Math.max(8,num(o.fs,30))),b:!!o.b,bg:TBGS[o.bg]&&o.bg?o.bg:''})):[];
+const sanRun=(o,c)=>({t:String(o&&o.t||'').slice(0,8000),b:!!(o&&o.b),bg:o&&TBGS[o.bg]&&o.bg?o.bg:'',c:/^#[0-9a-f]{6}$/i.test(o&&o.c||'')?o.c:c});
+// texto: caixa com tamanho próprio; dentro, partes (r) com negrito, realce e cor próprios
+const sanTx=a=>Array.isArray(a)?a.filter(o=>o&&typeof o.t==='string').map(o=>{const c=/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:'#1b1f23',r=Array.isArray(o.r)&&o.r.length?o.r.slice(0,500).map(x=>sanRun(x,c)):[sanRun(o,c)];
+  return{id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),fs:Math.min(130,Math.max(8,num(o.fs,30))),r,t:r.map(x=>x.t).join('')}}):[];
 const sanAu=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,PW-220),y:num(o.y,30),d:Math.max(0,num(o.d,0)),at:num(o.at,0)})):[];
 const sanRefs=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.o)).map(o=>({nm:String(o.nm||'PDF').slice(0,200),o:o.o})):[];
 const sanPdfs=a=>Array.isArray(a)?a.map(o=>({nm:String(o&&o.nm||'PDF').slice(0,200),d:sanD(o&&o.d),o:o&&okId(o.o)?o.o:''})):[];
@@ -592,12 +595,22 @@ function render(ctx,k,p,ui){paper(ctx,k,p.bg?'blank':cur.paper);
     if(ui&&sel&&sel.it===it)selBox(ctx,it.x,it.y,it.w,it.h)}
   ctx.textBaseline='top';
   for(const tx of p.texts){const L=wrapTx(ctx,tx),lh=tx.fs*1.35;TH[tx.id]=Math.max(lh,L.length*lh);if(ui&&editing&&editing.tx===tx)continue;
-    if(tx.bg){const bw=Math.min(tx.w,Math.max(...L.map(l=>ctx.measureText(l).width)));ctx.fillStyle=tx.bg;ctx.fillRect(tx.x-10,tx.y-6,bw+20,TH[tx.id]+12)}ctx.fillStyle=tx.c;L.forEach((l,i)=>ctx.fillText(l,tx.x,tx.y+i*lh));if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
+    L.forEach((l,i)=>{const y=tx.y+i*lh;for(const g of l)if(g.bg){ctx.fillStyle=g.bg;ctx.fillRect(tx.x+g.x,y-lh*.08,g.w,lh)}
+      for(const g of l){ctx.font=txFont(tx,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,y)}});
+    if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
   for(const s of p.strokes)stroke(ctx,s);
   if(ui&&lsel&&lsel.p===p&&lsel.box){const b=lsel.box;ctx.fillStyle='#e8741c14';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#e8741c';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([])}}
 function selBox(ctx,x,y,w,h){ctx.strokeStyle='#e8741c';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.strokeRect(x-6,y-6,w+12,h+12);ctx.setLineDash([]);ctx.fillStyle='#e8741c';ctx.fillRect(x+w-16,y+h-16,44,44)}
-function wrapTx(ctx,tx){ctx.font=(tx.b?'700 ':'')+tx.fs+'px Inter, system-ui, sans-serif';const out=[];
-  for(const para of tx.t.split('\n')){let line='';for(const w of para.split(/(\s+)/)){if(!w)continue;const test=line+w;if(ctx.measureText(test).width>tx.w&&line.trim()){out.push(line.trimEnd());line=w.trimStart()}else line=test}out.push(line)}return out}
+const txFont=(tx,b)=>(b?'700 ':'')+tx.fs+'px Inter, system-ui, sans-serif';
+// parte o texto em linhas que cabem na largura da caixa; cada linha é uma lista de pedaços com a sua formatação e posição
+function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0;
+  const put=g=>{const l=line[line.length-1];if(l&&l.b===g.b&&l.bg===g.bg&&l.c===g.c){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
+  const flush=()=>{if(!word.length)return;if(lw+ww>tx.w&&line.some(g=>g.t.trim())){while(line.length&&!line[line.length-1].t.trim()){lw-=line.pop().w}out.push(line);line=[];lw=0}word.forEach(put);word=[];ww=0};
+  for(const r of tx.r)for(const piece of r.t.split(/(\n|[^\S\n]+)/)){if(!piece)continue;
+    if(piece==='\n'){flush();out.push(line);line=[];lw=0;continue}
+    ctx.font=txFont(tx,r.b);const g={t:piece,b:r.b,bg:r.bg,c:r.c,w:ctx.measureText(piece).width};
+    if(/\s/.test(piece)){flush();if(line.length)put(g)}else{word.push(g);ww+=g.w}}
+  flush();out.push(line);return out}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>pages.forEach(draw));
 function draw(p){if(p.vis)render(p.ctx,p.k,p,true)}
 
@@ -663,23 +676,52 @@ function hitItem(p,x,y){const t=hitText(p,x,y);if(t)return{tx:t,size:x>t.x+t.w-2
 function clearSel(){if(sel){const sp=sel.p,wasTx=!!sel.tx;sel=null;draw(sp);placeSel();if(wasTx)tools()}}
 function textAt(p,x,y){const hit=hitText(p,x,y);clearSel();if(hit){editText(p,hit,snap(p),false);return}
   const before=snap(p),fs=ptFs(txPt),x0=Math.max(20,Math.min(x,PW-220));
-  const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',c:col.text,fs,b:txB,bg:txBg};p.texts.push(tx);editText(p,tx,before,true)}
-function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta=document.createElement('textarea');ta.className='ted';ta.value=tx.t;ta.setAttribute('aria-label','Texto');
-  Object.assign(ta.style,{left:tx.x*r+'px',top:tx.y*r+'px',width:(tx.w*r)+'px'});p.wrap.appendChild(ta);editing={p,tx,ta,before,isNew,o:{t:tx.t,c:tx.c,fs:tx.fs,b:tx.b,bg:tx.bg}};draw(p);
-  if(tool!=='text'){tool='text';clearSel()}tools();
-  const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};editing.fit=fit;styleEdit();ta.oninput=fit;ta.onblur=finishEdit;ta.onkeydown=e=>{if(e.key==='Escape')ta.blur();else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();applyTx({b:!editing.tx.b})}};
-  setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},30)}
+  const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',r:[],fs};p.texts.push(tx);editText(p,tx,before,true)}
+// escrever: caixa editável onde se pode pôr só uma palavra a negrito, realçada ou de outra cor (como no Word)
+function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta=document.createElement('div');ta.className='ted';ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.setAttribute('aria-label','Texto');
+  ta.innerHTML=tx.r.map(x=>`<span style="${x.b?'font-weight:700;':''}${x.bg?'background-color:'+x.bg+';':''}color:${x.c}">${esc(x.t)}</span>`).join('');
+  Object.assign(ta.style,{left:tx.x*r+'px',top:tx.y*r+'px',width:(tx.w*r)+'px',color:col.text});p.wrap.appendChild(ta);editing={p,tx,ta,before,isNew,o:JSON.stringify([tx.fs,tx.r])};draw(p);
+  if(tool!=='text'){tool='text';clearSel()}styleEdit();
+  ta.onblur=finishEdit;ta.onkeydown=e=>{const k=e.key.toLowerCase();if(e.key==='Escape')ta.blur();else if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}
+    else if((e.ctrlKey||e.metaKey)&&(k==='i'||k==='u'))e.preventDefault()};
+  ta.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\r/g,''))});
+  setTimeout(()=>{ta.focus();const rg=document.createRange();rg.selectNodeContents(ta);rg.collapse(false);const se=getSelection();se.removeAllRanges();se.addRange(rg);
+    document.execCommand('styleWithCSS',false,true);if(!tx.r.length){if(txB)document.execCommand('bold');if(txBg)document.execCommand('hiliteColor',false,txBg)}tools()},30)}
+// cor de realce de um pedaço dentro da caixa editável (a caixa em si não conta)
+// (tirar o realce pinta com NOBG, quase branco, para tapar um realce de fora; ao ler conta como sem realce)
+const NOBG='#fffffe';
+function bgOf(el,ta){for(let e=el;e&&e!==ta;e=e.parentElement){const h=rgbHex(getComputedStyle(e).backgroundColor);if(h)return h===NOBG?'':TBGS[h]!==undefined?h:hlLast}return''}
+// realce onde está o cursor: o do pedaço logo antes dele
+function caretBg(){const se=getSelection(),ta=editing.ta;if(!se.rangeCount)return'';let n=se.anchorNode;
+  if(n===ta){const k=ta.childNodes[se.anchorOffset-1];n=k||ta}if(n&&n.nodeType===3)n=n.parentElement;return n&&ta.contains(n)?bgOf(n,ta):''}
+const rgbHex=v=>{const m=String(v).match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);return!m||m[4]==='0'?'':'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join('')};
+// lê a caixa editável e devolve as partes do texto com a formatação de cada uma
+function readRuns(ta){const out=[];const add=(t,b,bg,c)=>{const l=out[out.length-1];if(l&&l.b===b&&l.bg===bg&&l.c===c)l.t+=t;else out.push({t,b,bg,c})};
+  const fmtOf=el=>{const cs=getComputedStyle(el),c=rgbHex(cs.color);return[parseInt(cs.fontWeight)>=600,bgOf(el,ta),/^#[0-9a-f]{6}$/.test(c)?c:'#1b1f23']};
+  const walk=n=>{for(const k of n.childNodes){if(k.nodeType===3){if(k.data)add(k.data,...fmtOf(k.parentElement))}
+    else if(k.nodeName==='BR')add('\n',...fmtOf(k.parentElement));else if(k.nodeType===1){if(/^(DIV|P)$/.test(k.nodeName)&&out.length)add('\n',...fmtOf(k));walk(k)}}};
+  walk(ta);const l=out[out.length-1];if(l){l.t=l.t.replace(/\s+$/,'');if(!l.t)out.pop()}return out}
+// formatação atual: onde está o cursor (a escrever), a do texto selecionado, ou a do texto novo
+const txNow=tg=>tg?tg.ed?{b:document.queryCommandState('bold'),bg:caretBg(),c:rgbHex(document.queryCommandValue('foreColor'))||col.text}
+  :{b:tg.tx.r.every(x=>x.b),bg:(tg.tx.r[0]||{}).bg||'',c:(tg.tx.r[0]||{}).c||col.text}:{b:txB,bg:txBg,c:col.text};
+let selRaf=0;document.addEventListener('selectionchange',()=>{if(editing&&!selRaf)selRaf=requestAnimationFrame(()=>{selRaf=0;if(editing)tools()})});
 // texto a que se aplica a formatação: o que está a ser escrito ou o selecionado
 const txTarget=()=>editing?{p:editing.p,tx:editing.tx,ed:true}:sel&&sel.tx?{p:sel.p,tx:sel.tx}:null;
 // aplica formatação ({fs,b,bg,c}) ao texto em causa e passa a ser a formatação do texto novo
+// a escrever, o negrito, o realce e a cor vão só para o que está selecionado (ou para o que se escreve a seguir);
+// num texto selecionado com Mover, vão para o texto todo
 function applyTx(pr,tg=txTarget()){if('fs' in pr)txPt=fsPt(pr.fs);if('b' in pr)txB=pr.b;if('bg' in pr)txBg=pr.bg;if('c' in pr)col.text=pr.c;
-  if(tg){if(tg.ed){Object.assign(tg.tx,pr);styleEdit()}else{const before=snap(tg.p);Object.assign(tg.tx,pr);draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}}
+  if(tg&&tg.ed){if('fs' in pr){tg.tx.fs=pr.fs;styleEdit()}
+    if('b' in pr&&pr.b!==document.queryCommandState('bold'))document.execCommand('bold');
+    if('bg' in pr)document.execCommand('hiliteColor',false,pr.bg||NOBG);
+    if('c' in pr)document.execCommand('foreColor',false,pr.c)}
+  else if(tg){const before=snap(tg.p),{fs,...rp}=pr;if(fs)tg.tx.fs=fs;tg.tx.r=tg.tx.r.map(x=>Object.assign({},x,rp));draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
   tools()}
-// a caixa a ser escrita mostra o tamanho, a cor, o negrito e o fundo do texto
-function styleEdit(){const {tx,ta,p}=editing;Object.assign(ta.style,{fontSize:tx.fs*p.cv.clientWidth/PW+'px',color:tx.c,fontWeight:tx.b?'700':'',background:tx.bg||''});editing.fit()}
-function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
-  if(!v){p.texts=p.texts.filter(t=>t!==tx);draw(p);if(isNew)return}else if(v===o.t&&['c','fs','b','bg'].every(k=>tx[k]===o[k])){draw(p);return}
-  tx.t=v;draw(p);pushUndo(p,before);savePage(p);saveMeta()}
+// a caixa a ser escrita mostra o tamanho do texto
+function styleEdit(){const {tx,ta,p}=editing;ta.style.fontSize=tx.fs*p.cv.clientWidth/PW+'px'}
+function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const r=readRuns(ta);ta.remove();
+  if(!r.length){p.texts=p.texts.filter(t=>t!==tx);draw(p);if(isNew)return}else if(JSON.stringify([tx.fs,r])===o){draw(p);return}
+  tx.r=r;tx.t=r.map(x=>x.t).join('');draw(p);pushUndo(p,before);savePage(p);saveMeta();tools()}
 const TP=new Map();let pinch=null;
 const tdist=()=>{const [a,b]=[...TP.values()];return{d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
 function down(p,e){
@@ -880,13 +922,13 @@ async function addPhoto(file,p=visiblePage()){const nb=cur;stat('A preparar a im
 // o que não cabe continua no cimo da folha seguinte (a seguinte vazia, ou uma nova acrescentada)
 const mctx=document.createElement('canvas').getContext('2d');
 function addText(t,p=visiblePage()){t=t.replace(/\r/g,'').trim();if(!t)return;
-  const fs=ptFs(txPt),lh=fs*1.35,M=50,base={x:M,w:PW-2*M,c:col.text,fs,b:txB,bg:txBg};
-  let lines=wrapTx(mctx,Object.assign({t},base)),y=Math.max(M,Math.min(PH-M-lh*3,midY(p)-100));
+  const fs=ptFs(txPt),lh=fs*1.35,M=50,base={x:M,w:PW-2*M,fs},run=t=>[{t,b:txB,bg:txBg,c:col.text}];
+  let lines=wrapTx(mctx,Object.assign({r:run(t)},base)).map(l=>l.map(g=>g.t).join('')),y=Math.max(M,Math.min(PH-M-lh*3,midY(p)-100));
   const parts=[];while(lines.length){const n=Math.max(1,Math.floor((PH-M-y)/lh));parts.push({y,t:lines.slice(0,n).join('\n')});lines=lines.slice(n);y=M}
   if(parts.length>1)structural();else pushUndo(p,snap(p));
   let q=p,first=null;
   parts.forEach((pt,k)=>{if(k){const i=pages.indexOf(q)+1;q=pages[i]&&blank(pages[i])?pages[i]:addPage(null,i)}
-    const tx=Object.assign({id:rid(),y:pt.y,t:pt.t},base);q.texts.push(tx);draw(q);if(!first)first=tx});
+    const tx=Object.assign({id:rid(),y:pt.y,t:pt.t,r:run(pt.t)},base);q.texts.push(tx);draw(q);if(!first)first=tx});
   for(let j=pages.indexOf(p);j<pages.length;j++)savePage(pages[j]);saveMeta();
   tool='sel';sel={p,tx:first};tools();draw(p);placeSel();
   if(parts.length>1)toast('O texto não cabia na folha: continua até à folha '+(pages.indexOf(q)+1)+'.')}
@@ -1072,14 +1114,14 @@ function tools(){const tg=txTarget(),tm=tool==='text'||!!(tg&&tool==='sel');
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('#kinds').innerHTML=tool==='pen'?Object.entries(PTYPES).map(([k,t])=>`<button type="button" class="tb${k===penT?' on':''}" data-k="${k}">${t}</button>`).join(''):tool==='eraser'?Object.entries(EMODES).map(([k,t])=>`<button type="button" class="tb${k===erM?' on':''}" data-e="${k}">${t}</button>`).join('')
     :tm?txBar():'';
-  const ck=tm?'text':tool,cs=tool==='hl'?HLS:tool==='pen'||tm?PENS:[],cc=tg?tg.tx.c:col[ck];
+  const ck=tm?'text':tool,cs=tool==='hl'?HLS:tool==='pen'||tm?PENS:[],cc=tm?txNow(tg).c:col[ck];
   $('#colors').innerHTML=cs.map(c=>`<button type="button" class="sw${c===cc?' on':''}" data-c="${c}" style="background:${c}" aria-label="${cn(c)}" title="${cn(c)}"></button>`).join('');
   $('#sizes').innerHTML=(SIZES[tool]||[]).map((s,i)=>`<button type="button" class="sz${i===szi[tool]?' on':''}" data-s="${i}" aria-label="Espessura ${i+1}"><i style="width:${6+i*6}px;height:${6+i*6}px"></i></button>`).join('');
   pagesEl.classList.toggle('hand',tool==='hand');
   $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;
   $('#finger').classList.toggle('on',finger);$('#finger').setAttribute('aria-pressed',finger)}
 // barra do texto: N, tamanho em pontos, realce (com escolha de cor) e pincel de formatação
-function txBar(){const t=txTarget(),b=t?t.tx.b:txB,pt=t?fsPt(t.tx.fs):txPt,bg=t?t.tx.bg:txBg;
+function txBar(){const t=txTarget(),{b,bg}=txNow(t),pt=t?fsPt(t.tx.fs):txPt;
   return `<button type="button" class="tb tbold${b?' on':''}" data-b aria-pressed="${b}" aria-label="Negrito" title="Negrito (Ctrl+B)">N</button>`
    +`<select class="tb tpt" id="tpt" aria-label="Tamanho do texto" title="Tamanho do texto">${TPT.map(v=>`<option value="${v}"${v===pt?' selected':''}>${String(v).replace('.',',')}</option>`).join('')}</select>`
    +`<span class="hlg"><button type="button" class="tb hlb${bg?' on':''}" data-hl aria-pressed="${!!bg}" aria-label="Cor de realce: ${TBGS[hlLast]}" title="Cor de realce: ${TBGS[hlLast]}"><svg viewBox="0 0 24 24"><path class="ink" d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path class="ink" d="M4 18.5l2.5-1"/></svg><i style="background:${hlLast}"></i></button><button type="button" class="tb hlm" data-hlm aria-label="Escolher a cor de realce" aria-expanded="false" title="Escolher a cor de realce"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></span>`
@@ -1102,11 +1144,11 @@ $('#kinds').addEventListener('change',e=>{if(e.target.id!=='tpt')return;const tg
   applyTx({fs:ptFs(+e.target.value)},tg);if(tg&&!tg.ed&&tool==='text')editText(tg.p,tg.tx,snap(tg.p),false)});
 $('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(tool==='text'||txTarget())applyTx({c});else{col[tool]=c;tools()}};
 $('#kinds').onclick=e=>{const k=e.target.closest('[data-k]'),m=e.target.closest('[data-e]'),tg=txTarget();
-  if(e.target.closest('[data-b]')){applyTx({b:!(tg?tg.tx.b:txB)});return}
-  if(e.target.closest('[data-hl]')){applyTx({bg:(tg?tg.tx.bg:txBg)===hlLast?'':hlLast});return}
+  const now=txNow(tg);if(e.target.closest('[data-b]')){applyTx({b:!now.b});return}
+  if(e.target.closest('[data-hl]')){applyTx({bg:now.bg===hlLast?'':hlLast});return}
   const hm=e.target.closest('[data-hlm]');if(hm){hlMenu(hm);return}
   if(e.target.closest('[data-fmt]')){if(fmt){fmt=null;tools();return}if(!tg){toast('Seleciona ou escreve primeiro o texto com a formatação a copiar.');return}
-    fmt={fs:tg.tx.fs,b:tg.tx.b,bg:tg.tx.bg,c:tg.tx.c};finishEdit();clearSel();tools();toast('Toca no texto a que queres dar esta formatação.');return}
+    fmt=Object.assign({fs:tg.tx.fs},now);finishEdit();clearSel();tools();toast('Toca no texto a que queres dar esta formatação.');return}
   if(k){penT=k.dataset.k;try{localStorage.setItem('caderno-caneta',penT)}catch(e){}}else if(m){erM=m.dataset.e;try{localStorage.setItem('caderno-borracha',erM)}catch(e){}}else return;tools()};
 $('#sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;szi[tool]=+b.dataset.s;tools()};
 $('#finger').onclick=()=>{finger=!finger;try{localStorage.setItem('caderno-dedo',finger?'1':'')}catch(e){}tools()};
