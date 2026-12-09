@@ -501,7 +501,7 @@ async function toBin(kind,x,ts,grp){x.del=ts||Date.now();if(grp)x.grp=grp;else d
 async function fromBin(kind,x){delete x.del;delete x.grp;S.bin[kind]=S.bin[kind].filter(y=>y.id!==x.id);if(!S[kind].includes(x))S[kind].push(x);await dbPut(kind,x);}
 function toastAction(msg,label,fn,ms=7000){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.style.display='flex';t.style.alignItems='center';t.style.gap='14px';
   t.innerHTML=`<span>${esc(msg)}</span><button style="background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;padding:4px">${esc(label)}</button>`;
-  t.querySelector('button').onclick=()=>{t.remove();fn();};document.body.appendChild(t);setTimeout(()=>t.remove(),ms);}
+  t.querySelector('button').onclick=()=>{t.remove();fn();};document.body.appendChild(t);if(ms)setTimeout(()=>t.remove(),ms);}
 const toastUndo=(msg,fn)=>toastAction(msg,'Desfazer',fn);
 async function recuperarFoto(f){const fr=fracAny(f.fracaoId);
   if(fr&&fr.del){await recuperarPasta(fr,true);}
@@ -2005,7 +2005,9 @@ async function showCloudUsage(){
 loadAll().then(async()=>{if(!S.logo&&!S.cfg.semLogo)S.logo=defaultLogo();await purgeOld().catch(()=>{});render();initSync();});
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // a app abre da cópia do aparelho; se entretanto chegou uma versão nova, oferece-a
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nova-versao')toastAction('Há uma versão nova da Kairos.','Atualizar',()=>location.reload(),20000);});}
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nova-versao')toastAction('Há uma versão nova da Kairos.','Atualizar',()=>location.reload(),0);});
+  // ao voltar à app (ficou aberta em segundo plano), vê se há versão nova; no máximo de 10 em 10 minutos
+  let swVisto=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-swVisto>6e5){swVisto=Date.now();fetch(location.pathname,{cache:'no-cache'}).catch(()=>{});}});}
 </script>
 </body>
 </html>
