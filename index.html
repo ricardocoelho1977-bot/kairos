@@ -53,7 +53,7 @@ label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font
 .entry{display:flex;gap:10px}
 .entry input{font-size:19px;min-height:58px}
 .entry .btn{min-height:58px;padding:0 24px;font-size:17px}
-.shoot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.shoot{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
 .shoot .sala{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:18px}
 .shoot .sala b{font:700 26px/1.15 var(--f-head);letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .shoot .sala span{font-size:14px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,6 +92,9 @@ label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .fab-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(243,244,242,.96);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;justify-content:center;z-index:4}
 .fab-bar .btn{flex:1;max-width:340px}
+/* disparo: redondo, em baixo ao centro, como na câmara do tablet */
+.shutter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;width:84px;height:84px;padding:0;border-radius:50%;background:var(--accent);color:#fff;border:5px solid var(--card);box-shadow:0 0 0 2px var(--accent),0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}
+.shutter svg{width:36px;height:36px}.shutter:active{transform:translateX(-50%) scale(.94)}
 .stat{font-size:13px;color:var(--muted);margin-top:8px}
 .item,.thumb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .thumb img{pointer-events:none}
@@ -149,7 +152,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 .mv-t .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}
 .mv-t .ck{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);color:transparent;display:grid;place-items:center;font-weight:700;font-size:13px}
 .mv-t.on{border-color:var(--accent)}.mv-t.on .ck{background:var(--accent);color:#fff}
-@media (max-width:600px){.entry{flex-direction:column}.shoot{grid-template-columns:1fr 1fr}.shoot .sala{display:none}}
+@media (max-width:600px){.entry{flex-direction:column}.shoot{grid-template-columns:1fr}.shoot .sala{display:none}.shoot .btn{min-height:64px}.shutter{width:76px;height:76px}}
 /* ===== Estilo comum (Registos RIE / Fichas de Ensaio) ===== */
 :root{
   --bg:#eef1f4; --card:#ffffff; --ink:#17212b; --muted:#5a6876; --line:#cfd6de; --line-2:#b6c0cb; --sunk:#e3e8ee;
@@ -173,9 +176,9 @@ header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;fo
 .sync.warn{background:var(--warn-soft);color:#a86400}
 .iconbtn{color:var(--hdr-ink);border:1.5px solid var(--line-2);border-radius:8px;width:46px;height:46px}
 .iconbtn svg{width:26px;height:26px}
-@media (max-width:600px){header.top{gap:6px;padding:8px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}header.top .sync{max-width:40vw;padding:8px 10px}
-  /* telefone: dentro de pastas, o nome passa para uma linha própria, grande e inteiro */
-  header.top:has(#hBack){flex-wrap:wrap;row-gap:4px}header.top:has(#hBack) h1{order:9;flex-basis:100%;flex-wrap:wrap;row-gap:4px;white-space:normal;font-size:25px;line-height:1.15}header.top:has(#hBack) .sync{margin-left:auto}}
+@media (max-width:600px){header.top{gap:6px;padding:8px 10px}header.top .iconbtn{width:42px;height:42px}header.top .iconbtn svg{width:24px;height:24px}header.top h1{font-size:19px}header.top .sync{max-width:40vw;padding:8px 10px}}
+/* telefone e tablet ao alto: dentro de pastas, o nome passa para uma linha própria, grande e inteiro */
+@media (max-width:900px){header.top:has(#hBack){flex-wrap:wrap;row-gap:4px}header.top:has(#hBack) h1{order:9;flex-basis:100%;flex-wrap:wrap;row-gap:4px;white-space:normal;font-size:25px;line-height:1.15}header.top:has(#hBack) .sync{margin-left:auto}}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent)}
 .iconbtn:active{background:var(--sunk)}
 /* botões */
@@ -1329,7 +1332,7 @@ async function renderFracao(){
   $('#app').dataset.fr=fr.id;
   $('#app').innerHTML=header(fr.nome,[[o.nome,{view:'obra',obraId:o.id}]],true,`<button class="iconbtn" id="hDel" aria-label="Apagar local" title="Apagar local">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar local">${IC.edit}</button>`,[ls[li-1],ls[li+1]])+`
   <main>
-   <div class="shoot"><div class="sala"><b>${esc(fr.nome)}</b><span>${esc(o.nome)}</span></div><button class="btn primary" id="bCam">${IC.cam}Tirar foto</button><button class="btn dark" id="bGal">${IC.gal}Galeria</button></div>
+   <div class="shoot"><div class="sala"><b>${esc(fr.nome)}</b><span>${esc(o.nome)}</span></div><button class="btn dark" id="bGal">${IC.gal}Galeria</button></div>
    <details class="panel notes" id="ntBox" ${fr.notas?'open':''}><summary>${IC.edit.replace('<svg','<svg width="18" height="18"')}Notas do local <span id="ntSum" style="text-transform:none;letter-spacing:0;font-weight:400">${fr.notas?'· '+fr.notas.length+' car.':''}</span></summary>
     <div class="row" style="align-items:stretch;flex-wrap:nowrap;margin-top:10px">
      <textarea id="ntT" class="grow" placeholder="Notas gerais deste local: pendentes, medições, contactos, observações…">${esc(fr.notas||'')}</textarea>
@@ -1339,14 +1342,13 @@ async function renderFracao(){
     <div class="row" style="justify-content:space-between"><span class="note" id="ntSt">${fr.notasEm?'Última alteração: '+fmtDT(fr.notasEm):'Grava automaticamente'}</span><button class="btn ghost" id="ntTxt" style="min-height:42px">${IC.save}Guardar .txt</button></div>
    </details>
    <div class="row" style="justify-content:space-between"><div class="counter" id="cnt"></div></div>
-   <div class="row" style="justify-content:flex-end;gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button></div>
+   <div class="row" style="justify-content:flex-end;gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
-  <div class="fab-bar"><button class="btn ghost" id="bNext">Próximo local</button><button class="btn dark" id="bPdf">${IC.pdf}PDF deste local</button></div>`;
+  <button class="shutter" id="bCam" aria-label="Tirar foto" title="Tirar foto">${IC.cam}</button>`;
   bindBack({view:'obra',obraId:o.id});
   $('#bCam').onclick=()=>$('#inCam').click();
   $('#bGal').onclick=()=>$('#inGal').click();
-  $('#bNext').onclick=()=>{go({view:'obra',obraId:o.id});setTimeout(()=>{const i=$('#nFr');i&&i.focus();},60);};
   $('#bPdf').onclick=()=>go({view:'export',obraId:o.id,preFr:[fr.id],preGrp:'geral'});
   $('#hEdit').onclick=()=>editFracao(fr);
   document.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{const x=ls[li+ +b.dataset.ln];if(x)go({view:'fracao',obraId:o.id,fracaoId:x.id});});
@@ -1362,7 +1364,7 @@ async function renderFracao(){
   // 1, 2, 3… da esquerda para a direita (igual às setas da foto)
   let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span>${f.nota?`<span class="c">${esc(f.nota)}</span>`:''}</button>`).join('');
   for(let i=0;i<pending;i++)html+='<div class="thumb busy">a guardar…</div>';
-  box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque em “Tirar foto” para começar.</div>';
+  box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque no botão laranja da câmara, em baixo, para tirar a primeira foto.</div>';
   box.querySelectorAll('[data-p]').forEach(b=>{longPress(b,()=>menuFoto(b.dataset.p));b.onclick=()=>openPhoto(b.dataset.p);});
   lazyThumbs(box);
 }
