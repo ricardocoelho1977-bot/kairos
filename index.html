@@ -102,7 +102,8 @@ details.notes>summary{cursor:pointer;font-weight:700;font-size:17px;color:var(--
 details.notes>summary::-webkit-details-marker{display:none}
 details.notes>summary:before{content:'▸';font-size:14px}
 details.notes[open]>summary:before{content:'▾'}
-details.notes textarea{min-height:140px;line-height:1.5;resize:vertical}
+details.notes textarea{field-sizing:content;min-height:76px;max-height:60vh;line-height:1.5;resize:none}
+details.notes .btn.mic{align-self:flex-start;height:76px}
 .menu{display:grid;gap:8px;margin-top:12px}
 .menu .btn{justify-content:flex-start;width:100%;font-size:17px;min-height:54px}
 .galbar{position:fixed;left:16px;right:16px;bottom:84px;z-index:6;max-width:560px;margin:0 auto;background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -1335,7 +1336,7 @@ async function renderFracao(){
    <div class="shoot"><div class="sala"><b>${esc(fr.nome)}</b><span>${esc(o.nome)}</span></div><button class="btn dark" id="bGal">${IC.gal}Galeria</button></div>
    <details class="panel notes" id="ntBox" ${fr.notas?'open':''}><summary>${IC.edit.replace('<svg','<svg width="18" height="18"')}Notas do local <span id="ntSum" style="text-transform:none;letter-spacing:0;font-weight:400">${fr.notas?'· '+fr.notas.length+' car.':''}</span></summary>
     <div class="row" style="align-items:stretch;flex-wrap:nowrap;margin-top:10px">
-     <textarea id="ntT" class="grow" placeholder="Notas gerais deste local: pendentes, medições, contactos, observações…">${esc(fr.notas||'')}</textarea>
+     <textarea id="ntT" class="grow" aria-label="Notas do local" placeholder="Notas gerais deste local: pendentes, medições, contactos, observações…">${esc(fr.notas||'')}</textarea>
      ${DICT?`<button class="btn mic" id="ntMic" aria-label="Ditar notas">${IC.mic}</button>`:''}
     </div>
     <div class="note" id="ntLive" style="min-height:18px;margin-top:6px;font-style:italic"></div>
