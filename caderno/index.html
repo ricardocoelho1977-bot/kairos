@@ -248,10 +248,10 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
       <button type="button" class="tb tool" data-tool="sel" title="Mover fotos e textos" aria-label="Mover fotos e textos"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="#1c8a4a" stroke="#136338" stroke-width="1.2"/></svg></button>
       <span class="sep"></span><span id="kinds" class="grp"></span><span id="colors" class="grp"></span><span id="sizes" class="grp"></span>
       </div>
-      <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button><button type="button" class="tb" id="rec" title="Gravar áudio nesta folha"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Áudio</span></button></div>
+      <div class="pan" data-pan="ins" hidden><button type="button" class="tb" id="photo" title="Inserir fotografia"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg><span>Foto</span></button><button type="button" class="tb" id="paste" title="Colar a imagem ou o texto que copiaste (no PC: Ctrl+V)"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Colar</span></button><button type="button" class="tb" id="addPdf" title="Acrescentar PDF"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 14h6M9 17h4"/></svg><span>PDF</span></button><button type="button" class="tb" id="addPage" title="Acrescentar folha no fim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13h6"/></svg><span>+ Folha</span></button><button type="button" class="tb" id="rec" title="Gravar áudio nesta folha"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Áudio</span></button></div>
       <div class="pan" data-pan="fol" hidden><select class="tb" id="psize" aria-label="Tamanho da folha"><option value="a4">A4</option><option value="a5">A5</option></select><select class="tb" id="paper" aria-label="Tipo de folha"></select><button type="button" class="tb" id="finger" aria-pressed="false" title="Desenhar com o dedo (desligado: o dedo faz scroll)"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v3a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg><span>Dedo</span></button><span class="sep"></span><button type="button" class="tb" id="zOut" aria-label="Afastar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/></svg></button><button type="button" class="tb zl" id="zoomL" title="Voltar a 100%">100%</button><button type="button" class="tb" id="zIn" aria-label="Aproximar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button><span class="sep"></span><button type="button" class="tb" id="sheetsBtn" title="Ver todas as folhas, mudar a ordem e marcar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Ver folhas</span></button><button type="button" class="tb" id="sideBtn" aria-pressed="false" title="Abrir um PDF ao lado do caderno"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M15 9h3M15 12h3M15 15h2"/></svg><span>PDF ao lado</span></button></div>
       <div class="pan" data-pan="fic" hidden><button type="button" class="tb" id="origs" title="Fotos e PDFs originais (Google Drive)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Originais</span></button><button type="button" class="tb" id="exp" title="Exportar PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Exportar</span></button></div>
-      <div class="b2r"><span class="stat" id="stat"></span><button type="button" class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button><button type="button" class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button></div>
+      <div class="b2r"><span class="stat" id="stat"></span><button type="button" class="tb" id="save" title="Guardar agora (Ctrl+S)" aria-label="Guardar agora"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span>Guardar</span></button><button type="button" class="tb" id="undo" aria-label="Anular"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 010 10h-3"/></svg></button><button type="button" class="tb" id="redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a5 5 0 000 10h3"/></svg></button></div>
     </div>
   </div>
   <div class="work">
@@ -805,7 +805,14 @@ function lassoAction(e){const p=lsel.p;
 function hist(from,to){finishEdit();lsel=null;const h=from.pop();if(!h)return;const p=pages[h.n];if(!p)return;to.push({n:h.n,before:snap(p)});p.strokes=h.before.s.slice();p.items=h.before.im.map(i=>Object.assign({},i));p.texts=(h.before.tx||[]).map(t=>Object.assign({},t));
   if(sel&&sel.p===p)sel=null;placeSel();draw(p);savePage(p);saveMeta();tools()}
 $('#undo').onclick=()=>hist(undo,redo);$('#redo').onclick=()=>hist(redo,undo);
-addEventListener('keydown',e=>{if(editing||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+// Guardar já: grava no aparelho o que está por guardar e manda sincronizar
+async function saveNow(){finishEdit();flush();stat('A guardar…');
+  for(let i=0;i<100&&(busyN||Object.keys(T).length);i++)await new Promise(r=>setTimeout(r,100));
+  if(busyN||Object.keys(T).length){toast('Ainda a guardar… tenta outra vez daqui a pouco.');return}
+  stat('Guardado');if(SY.state==='on')syncSoon(100);toast(SY.state!=='on'?'Guardado neste aparelho.':navigator.onLine?'Guardado. A enviar para o Google Drive…':'Guardado neste aparelho. Vai para o Drive quando houver rede.')}
+$('#save').onclick=saveNow;
+addEventListener('keydown',e=>{if(cur&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow();return}
+  if(editing||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(cur&&$('#dlg').hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const k=e.key;if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();turn(1);return}if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();turn(-1);return}}if(!cur||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z'||!$('#dlg').hidden)return;e.preventDefault();e.shiftKey?hist(redo,undo):hist(undo,redo)});
 
 /* ---------- selected photo bar ---------- */
@@ -833,16 +840,37 @@ async function keepOriginal(file,title){try{return{o:(await assets.upload(file,{
 
 /* ---------- photos ---------- */
 $('#photo').onclick=()=>{$('#fPhoto').value='';$('#fPhoto').click()};
-$('#fPhoto').onchange=async e=>{const file=e.target.files[0];if(!file)return;const p=visiblePage(),nb=cur;stat('A preparar a foto…');
-  let pv,up;try{pv=await shrink(file,1600);up=await assets.upload(pv.blob)}catch(err){toast('Não foi possível ler ou guardar a foto.');stat('');return}
-  const it=placeImage(p,up.id,pv.w,pv.h,cleanName(file.name));
-  const k=await keepOriginal(file,dTitle(nb)+withExt(file.name,file.type));if(k.o)it.o=k.o;stat('');
-  if(cur===nb){savePage(p);placeSel()}else{flush()}};
+$('#fPhoto').onchange=e=>{const file=e.target.files[0];if(file)addPhoto(file)};
+// foto escolhida, colada ou largada: pré-visualização na folha e original guardado
+async function addPhoto(file,p=visiblePage()){const nb=cur;stat('A preparar a imagem…');
+  const nm=/^image\.\w+$/i.test(file.name||'')||!file.name?'Recorte '+new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ').replace(/:/g,'-'):file.name;
+  let pv,up;try{pv=await shrink(file,1600);up=await assets.upload(pv.blob)}catch(err){toast('Não foi possível ler ou guardar a imagem.');stat('');return}
+  const it=placeImage(p,up.id,pv.w,pv.h,cleanName(nm));
+  const k=await keepOriginal(file,dTitle(nb)+withExt(nm,file.type));if(k.o)it.o=k.o;stat('');
+  if(cur===nb){savePage(p);placeSel()}else{flush()}}
+// texto colado: caixa de texto editável no meio da parte visível da folha
+function addText(t,p=visiblePage()){t=t.replace(/\r/g,'').trim().slice(0,8000);if(!t)return;
+  const before=snap(p),fs=Math.round(SIZES.text[szi.text]*sf()),tx={id:rid(),x:50,y:Math.max(10,Math.min(PH-200,midY(p)-100)),w:PW-100,t,c:col.text,fs};
+  p.texts.push(tx);pushUndo(p,before);tool='sel';sel={p,tx};tools();draw(p);placeSel();savePage(p);saveMeta()}
+async function pasteFrom(dt){const img=[...dt.files||[]].find(f=>/^image\//.test(f.type));
+  if(img){await addPhoto(img);return true}const t=dt.getData&&dt.getData('text/plain');if(t&&t.trim()){addText(t);return true}return false}
+document.addEventListener('paste',e=>{if(!cur||editing||!$('#dlg').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!e.clipboardData)return;
+  e.preventDefault();pasteFrom(e.clipboardData).then(ok=>{if(!ok)toast('Não há imagem nem texto para colar.')})});
+$('#paste').onclick=async()=>{if(!navigator.clipboard||!navigator.clipboard.read){toast('Este navegador não deixa colar com o botão. No PC usa Ctrl+V.');return}
+  try{for(const it of await navigator.clipboard.read()){const ty=it.types.find(x=>/^image\//.test(x));
+      if(ty){const b=await it.getType(ty);await addPhoto(new File([b],'image.'+ty.split('/')[1],{type:ty}));return}
+      if(it.types.includes('text/plain')){const t=await (await it.getType('text/plain')).text();if(t.trim()){addText(t);return}}}
+    toast('Não há imagem nem texto copiado para colar.')}
+  catch(err){toast(err&&err.name==='NotAllowedError'?'O Chrome não deixou ler o que copiaste. Autoriza quando perguntar.':'Não foi possível colar.')}};
+pagesEl.addEventListener('dragover',e=>{if(cur&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+pagesEl.addEventListener('drop',e=>{if(!cur)return;const fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();
+  const p=pages.find(q=>q.wrap.contains(e.target))||visiblePage();fs.reduce((pr,f)=>pr.then(()=>addPhoto(f,p)),Promise.resolve())});
 
+// meio da parte da folha que se vê, em unidades da folha
+function midY(p){const r=p.cv.getBoundingClientRect(),v=pagesEl.getBoundingClientRect();return((v.top+v.bottom)/2-r.top)/r.height*PH}
 // põe uma imagem já guardada no meio da parte visível da folha, selecionada para mover
 function placeImage(p,a,iw,ih,nm){let w=PW*.6,h=w*ih/iw;if(h>PH*.6){h=PH*.6;w=h*iw/ih}
-  const r=p.cv.getBoundingClientRect(),v=pagesEl.getBoundingClientRect(),cy=((v.top+v.bottom)/2-r.top)/r.height*PH; // meio da parte da folha que se vê
-  const it={id:rid(),a,x:(PW-w)/2,y:Math.max(40,Math.min(PH-h-40,cy-h/2)),w,h,nm,d:null,o:''};
+  const it={id:rid(),a,x:(PW-w)/2,y:Math.max(40,Math.min(PH-h-40,midY(p)-h/2)),w,h,nm,d:null,o:''};
   const before=snap(p);p.items.push(it);pushUndo(p,before);tool='sel';sel={p,it};tools();draw(p);placeSel();savePage(p);saveMeta();return it}
 
 /* ---------- PDF import ---------- */
