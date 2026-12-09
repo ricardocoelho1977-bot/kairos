@@ -27,7 +27,7 @@ header.top .crumb i{flex:none;font-style:normal;color:var(--muted);margin:0 0 0 
 button.sync{border:0;font-family:inherit;cursor:pointer}
 .iconbtn{background:transparent;border:0;color:inherit;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none}
 .iconbtn svg{width:24px;height:24px}
-main{max-width:1100px;margin:0 auto;padding:16px 16px 120px}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 140px}
 a.btn{text-decoration:none;color:inherit}
 .btn{border:0;border-radius:12px;padding:12px 18px;min-height:48px;font-weight:600;cursor:pointer;background:#e7e9e6;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.ghost svg{color:var(--accent)}
@@ -57,8 +57,8 @@ label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font
 .shoot .sala{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:18px}
 .shoot .sala b{font:700 26px/1.15 var(--f-head);letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .shoot .sala span{font-size:14px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shoot .btn{min-height:96px;font-size:20px;border-radius:18px}
-.shoot .btn svg{width:30px;height:30px}
+.shoot .btn,.btn.shutter{min-height:96px;font-size:20px;border-radius:18px}
+.shoot .btn svg,.btn.shutter svg{width:30px;height:30px}
 .counter{font-size:14px;color:var(--muted);margin:4px 0 12px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .thumb{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#d9dcd8;cursor:pointer;border:0;padding:0}
@@ -92,9 +92,9 @@ label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .fab-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(243,244,242,.96);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;justify-content:center;z-index:4}
 .fab-bar .btn{flex:1;max-width:340px}
-/* disparo: redondo, em baixo ao centro, como na câmara do tablet */
-.shutter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;width:84px;height:84px;padding:0;border-radius:50%;background:var(--accent);color:#fff;border:5px solid var(--card);box-shadow:0 0 0 2px var(--accent),0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}
-.shutter svg{width:36px;height:36px}.shutter:active{transform:translateX(-50%) scale(.94)}
+/* Tirar foto: em baixo ao centro, onde se agarra o tablet (como na câmara) */
+.btn.shutter{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;width:min(380px,calc(100% - 32px));box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.btn.shutter:active{transform:translateX(-50%) scale(.97)}
 .stat{font-size:13px;color:var(--muted);margin-top:8px}
 .item,.thumb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .thumb img{pointer-events:none}
@@ -152,7 +152,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 .mv-t .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}
 .mv-t .ck{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);color:transparent;display:grid;place-items:center;font-weight:700;font-size:13px}
 .mv-t.on{border-color:var(--accent)}.mv-t.on .ck{background:var(--accent);color:#fff}
-@media (max-width:600px){.entry{flex-direction:column}.shoot{grid-template-columns:1fr}.shoot .sala{display:none}.shoot .btn{min-height:64px}.shutter{width:76px;height:76px}}
+@media (max-width:600px){.entry{flex-direction:column}.shoot{grid-template-columns:1fr}.shoot .sala{display:none}.shoot .btn{min-height:64px}.btn.shutter{min-height:80px}}
 /* ===== Estilo comum (Registos RIE / Fichas de Ensaio) ===== */
 :root{
   --bg:#eef1f4; --card:#ffffff; --ink:#17212b; --muted:#5a6876; --line:#cfd6de; --line-2:#b6c0cb; --sunk:#e3e8ee;
@@ -1345,7 +1345,7 @@ async function renderFracao(){
    <div class="row" style="justify-content:flex-end;gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
-  <button class="shutter" id="bCam" aria-label="Tirar foto" title="Tirar foto">${IC.cam}</button>`;
+  <button class="btn primary shutter" id="bCam">${IC.cam}Tirar foto</button>`;
   bindBack({view:'obra',obraId:o.id});
   $('#bCam').onclick=()=>$('#inCam').click();
   $('#bGal').onclick=()=>$('#inGal').click();
@@ -1364,7 +1364,7 @@ async function renderFracao(){
   // 1, 2, 3… da esquerda para a direita (igual às setas da foto)
   let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span>${f.nota?`<span class="c">${esc(f.nota)}</span>`:''}</button>`).join('');
   for(let i=0;i<pending;i++)html+='<div class="thumb busy">a guardar…</div>';
-  box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque no botão laranja da câmara, em baixo, para tirar a primeira foto.</div>';
+  box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque em “Tirar foto”, em baixo, para começar.</div>';
   box.querySelectorAll('[data-p]').forEach(b=>{longPress(b,()=>menuFoto(b.dataset.p));b.onclick=()=>openPhoto(b.dataset.p);});
   lazyThumbs(box);
 }
