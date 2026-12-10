@@ -112,11 +112,11 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .sep{width:1px;height:26px;background:var(--line);margin:0 6px;flex:none}
 /* cores e espessuras: a escolhida tem anel laranja bem visível */
 .sw{width:30px;height:30px;margin:0 2px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line-2)}
-.tb.tpt{min-width:64px;padding:0 8px;font-variant-numeric:tabular-nums;background-color:var(--card);color:var(--ink)}
+.tb.tpt{min-width:64px;padding:0 4px 0 10px;gap:2px;font-size:15px;font-variant-numeric:tabular-nums;background:var(--sunk);border:1px solid var(--line-2)}.tb.tpt svg{width:16px;height:16px}
 .hlg{display:inline-flex;align-items:center}.tb.hlb{position:relative;padding-bottom:6px}.tb.hlb i{position:absolute;left:10px;right:10px;bottom:6px;height:5px;border-radius:2px;box-shadow:0 0 0 1px #0002}.tb.hlm{min-width:26px;padding:0 2px}.tb.hlm svg{width:16px;height:16px}
 .hlpop{position:fixed;z-index:26;background:var(--card);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:6px;box-shadow:0 10px 24px -12px #000a;display:grid;gap:2px;min-width:170px}
 .hlpop button{display:flex;align-items:center;gap:10px;min-height:40px;border:0;border-radius:6px;background:none;padding:0 10px;font-size:14px;text-align:left}
-.hlpop button:hover{background:var(--sunk)}.hlpop i{width:22px;height:16px;border-radius:3px;box-shadow:0 0 0 1px #0003}.hlpop i.none{background:linear-gradient(135deg,#fff 44%,#b4262c 44%,#b4262c 56%,#fff 56%)!important}
+.hlpop{overflow-y:auto}.hlpop button:hover{background:var(--sunk)}.hlpop:has(.pti){min-width:96px}.hlpop .pti{font-variant-numeric:tabular-nums;padding:0 16px}.hlpop .pti.on{background:var(--accent);color:#fff;font-weight:700}.hlpop i{width:22px;height:16px;border-radius:3px;box-shadow:0 0 0 1px #0003}.hlpop i.none{background:linear-gradient(135deg,#fff 44%,#b4262c 44%,#b4262c 56%,#fff 56%)!important}
 .tb.tbold{font-weight:800;font-size:19px;min-width:44px}
 .sw.on{box-shadow:0 0 0 3px var(--accent)}
 .sz{width:40px;height:40px;border:2px solid transparent;background:none;border-radius:8px;display:inline-grid;place-items:center;color:var(--ink)}
@@ -594,24 +594,34 @@ function render(ctx,k,p,ui){paper(ctx,k,p.bg?'blank':cur.paper);
   for(const it of p.items){const im=getImg(it.a);if(im)ctx.drawImage(im,it.x,it.y,it.w,it.h);else{ctx.fillStyle='#eef1f4';ctx.fillRect(it.x,it.y,it.w,it.h)}
     if(ui&&sel&&sel.it===it)selBox(ctx,it.x,it.y,it.w,it.h)}
   ctx.textBaseline='top';
-  for(const tx of p.texts){const L=wrapTx(ctx,tx),lh=tx.fs*1.35;TH[tx.id]=Math.max(lh,L.length*lh);if(ui&&editing&&editing.tx===tx)continue;
-    L.forEach((l,i)=>{const y=tx.y+i*lh;for(const g of l)if(g.bg){ctx.fillStyle=g.bg;ctx.fillRect(tx.x+g.x,y-lh*.08,g.w,lh)}
-      for(const g of l){ctx.font=txFont(tx,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,y)}});
+  for(const tx of p.texts){const L=wrapTx(ctx,tx);TH[tx.id]=L.reduce((h,l)=>h+l.s*1.35,0);if(ui&&editing&&editing.tx===tx)continue;
+    // numa linha com tamanhos diferentes, as letras assentam todas na mesma base (como no Word)
+    let y=tx.y;for(const l of L){const gy=g=>y+BASE*(l.s-g.s);
+      for(const g of l)if(g.bg){ctx.fillStyle=g.bg;ctx.fillRect(tx.x+g.x,gy(g)-g.s*.108,g.w,g.s*1.35)}
+      for(const g of l){ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=l.s*1.35}
     if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
   for(const s of p.strokes)stroke(ctx,s);
   if(ui&&lsel&&lsel.p===p&&lsel.box){const b=lsel.box;ctx.fillStyle='#e8741c14';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#e8741c';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([])}}
+// A− / A+: cada parte do texto passa ao tamanho seguinte da lista (o título continua maior que o resto)
+function stepTx(p,tx,d){const before=snap(p),st=fs=>ptFs(TPT[Math.max(0,Math.min(TPT.length-1,TPT.indexOf(fsPt(fs))+d))]);
+  tx.r=tx.r.map(x=>x.s?Object.assign({},x,{s:st(x.s)}):x);tx.fs=st(tx.fs);txPt=fsPt(tx.fs);draw(p);placeSel();pushUndo(p,before);savePage(p);saveMeta();tools()}
 function selBox(ctx,x,y,w,h){ctx.strokeStyle='#e8741c';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.strokeRect(x-6,y-6,w+12,h+12);ctx.setLineDash([]);ctx.fillStyle='#e8741c';ctx.fillRect(x+w-16,y+h-16,44,44)}
-const txFont=(tx,b)=>(b?'700 ':'')+tx.fs+'px Inter, system-ui, sans-serif';
+const txFont=(s,b)=>(b?'700 ':'')+s+'px Inter, system-ui, sans-serif';
+// distância do cimo da letra à linha de base, em fração do tamanho (para alinhar tamanhos diferentes)
+let BASE=.8;
+function measureBase(){const c=document.createElement('canvas').getContext('2d');c.font=txFont(100,false);c.textBaseline='top';const m=c.measureText('H');if(m.alphabeticBaseline!==undefined)BASE=Math.abs(m.alphabeticBaseline)/100}
 // parte o texto em linhas que cabem na largura da caixa; cada linha é uma lista de pedaços com a sua formatação e posição
-function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0;
-  const put=g=>{const l=line[line.length-1];if(l&&l.b===g.b&&l.bg===g.bg&&l.c===g.c){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
-  const flush=()=>{if(!word.length)return;if(lw+ww>tx.w&&line.some(g=>g.t.trim())){while(line.length&&!line[line.length-1].t.trim()){lw-=line.pop().w}out.push(line);line=[];lw=0}word.forEach(put);word=[];ww=0};
-  for(const r of tx.r)for(const piece of r.t.split(/(\n|[^\S\n]+)/)){if(!piece)continue;
-    if(piece==='\n'){flush();out.push(line);line=[];lw=0;continue}
-    ctx.font=txFont(tx,r.b);const g={t:piece,b:r.b,bg:r.bg,c:r.c,w:ctx.measureText(piece).width};
-    if(/\s/.test(piece)){flush();if(line.length)put(g)}else{word.push(g);ww+=g.w}}
-  flush();out.push(line);return out}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>pages.forEach(draw));
+// cada linha fica com .s, o maior tamanho que tem (uma linha vazia fica com o tamanho do texto onde está)
+function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0,rs=tx.fs;
+  const put=g=>{const l=line[line.length-1];if(l&&l.b===g.b&&l.bg===g.bg&&l.c===g.c&&l.s===g.s){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
+  const end=()=>{line.s=line.reduce((m,g)=>Math.max(m,g.s),0)||rs;out.push(line);line=[];lw=0};
+  const flush=()=>{if(!word.length)return;if(lw+ww>tx.w&&line.some(g=>g.t.trim())){while(line.length&&!line[line.length-1].t.trim()){lw-=line.pop().w}end()}word.forEach(put);word=[];ww=0};
+  for(const r of tx.r){rs=r.s||tx.fs;for(const piece of r.t.split(/(\n|[^\S\n]+)/)){if(!piece)continue;
+    if(piece==='\n'){flush();end();continue}
+    ctx.font=txFont(rs,r.b);const g={t:piece,b:r.b,bg:r.bg,c:r.c,s:rs,w:ctx.measureText(piece).width};
+    if(/\s/.test(piece)){flush();if(line.length)put(g)}else{word.push(g);ww+=g.w}}}
+  flush();end();return out}
+measureBase();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measureBase();pages.forEach(draw)});
 function draw(p){if(p.vis)render(p.ctx,p.k,p,true)}
 
 /* ---------- pages ---------- */
@@ -679,10 +689,10 @@ function textAt(p,x,y){const hit=hitText(p,x,y);clearSel();if(hit){editText(p,hi
   const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',r:[],fs};p.texts.push(tx);editText(p,tx,before,true)}
 // escrever: caixa editável onde se pode pôr só uma palavra a negrito, realçada ou de outra cor (como no Word)
 function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta=document.createElement('div');ta.className='ted';ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.setAttribute('aria-label','Texto');
-  ta.innerHTML=tx.r.map(x=>`<span style="${x.b?'font-weight:700;':''}${x.bg?'background-color:'+x.bg+';':''}color:${x.c}">${esc(x.t)}</span>`).join('');
+  ta.innerHTML=tx.r.map(x=>`<span style="${x.b?'font-weight:700;':''}${x.bg?'background-color:'+x.bg+';':''}${x.s?'font-size:'+x.s*r+'px;':''}color:${x.c}">${esc(x.t)}</span>`).join('');
   Object.assign(ta.style,{left:tx.x*r+'px',top:tx.y*r+'px',width:(tx.w*r)+'px',color:col.text});p.wrap.appendChild(ta);editing={p,tx,ta,before,isNew,o:JSON.stringify([tx.fs,tx.r])};draw(p);
   if(tool!=='text'){tool='text';clearSel()}styleEdit();
-  ta.onblur=finishEdit;ta.onkeydown=e=>{const k=e.key.toLowerCase();if(e.key==='Escape')ta.blur();else if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}
+  ta.onblur=finishEdit;ta.addEventListener('input',fixSize);ta.onkeydown=e=>{const k=e.key.toLowerCase();if(e.key==='Escape')ta.blur();else if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}
     else if((e.ctrlKey||e.metaKey)&&(k==='i'||k==='u'))e.preventDefault()};
   ta.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\r/g,''))});
   setTimeout(()=>{ta.focus();const rg=document.createRange();rg.selectNodeContents(ta);rg.collapse(false);const se=getSelection();se.removeAllRanges();se.addRange(rg);
@@ -692,34 +702,42 @@ function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta
 const NOBG='#fffffe';
 function bgOf(el,ta){for(let e=el;e&&e!==ta;e=e.parentElement){const h=rgbHex(getComputedStyle(e).backgroundColor);if(h)return h===NOBG?'':TBGS[h]!==undefined?h:hlLast}return''}
 // realce onde está o cursor: o do pedaço logo antes dele
-function caretBg(){const se=getSelection(),ta=editing.ta;if(!se.rangeCount)return'';let n=se.anchorNode;
-  if(n===ta){const k=ta.childNodes[se.anchorOffset-1];n=k||ta}if(n&&n.nodeType===3)n=n.parentElement;return n&&ta.contains(n)?bgOf(n,ta):''}
+function caretEl(){const se=getSelection(),ta=editing.ta;if(!se.rangeCount)return null;let n=se.anchorNode;
+  if(n===ta){const k=ta.childNodes[se.anchorOffset-1];n=k||ta}if(n&&n.nodeType===3)n=n.parentElement;return n&&(n===ta||ta.contains(n))?n:null}
+const caretBg=()=>{const n=caretEl();return n&&n!==editing.ta?bgOf(n,editing.ta):''};
+// tamanho (em unidades da folha) de um elemento da caixa editável
+const sizeOf=(el,ta=editing.ta,tx=editing.tx)=>Math.round(parseFloat(getComputedStyle(el).fontSize)/parseFloat(ta.style.fontSize)*tx.fs*10)/10;
 const rgbHex=v=>{const m=String(v).match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);return!m||m[4]==='0'?'':'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join('')};
 // lê a caixa editável e devolve as partes do texto com a formatação de cada uma
-function readRuns(ta){const out=[];const add=(t,b,bg,c)=>{const l=out[out.length-1];if(l&&l.b===b&&l.bg===bg&&l.c===c)l.t+=t;else out.push({t,b,bg,c})};
-  const fmtOf=el=>{const cs=getComputedStyle(el),c=rgbHex(cs.color);return[parseInt(cs.fontWeight)>=600,bgOf(el,ta),/^#[0-9a-f]{6}$/.test(c)?c:'#1b1f23']};
+// (s só fica num pedaço com tamanho diferente do texto; se o texto todo tiver o mesmo tamanho, passa a ser o tamanho do texto)
+function readRuns(ta,tx){const out=[];const add=(t,b,bg,c,s)=>{const l=out[out.length-1];if(l&&l.b===b&&l.bg===bg&&l.c===c&&l.s===s)l.t+=t;else out.push({t,b,bg,c,s})};
+  const fmtOf=el=>{const cs=getComputedStyle(el),c=rgbHex(cs.color);return[parseInt(cs.fontWeight)>=600,bgOf(el,ta),/^#[0-9a-f]{6}$/.test(c)?c:'#1b1f23',sizeOf(el,ta,tx)]};
   const walk=n=>{for(const k of n.childNodes){if(k.nodeType===3){if(k.data)add(k.data,...fmtOf(k.parentElement))}
     else if(k.nodeName==='BR')add('\n',...fmtOf(k.parentElement));else if(k.nodeType===1){if(/^(DIV|P)$/.test(k.nodeName)&&out.length)add('\n',...fmtOf(k));walk(k)}}};
-  walk(ta);const l=out[out.length-1];if(l){l.t=l.t.replace(/\s+$/,'');if(!l.t)out.pop()}return out}
+  walk(ta);const l=out[out.length-1];if(l){l.t=l.t.replace(/\s+$/,'');if(!l.t)out.pop()}
+  const one=out.every(x=>x.s===(out[0]||{}).s);if(one&&out.length)tx.fs=out[0].s;
+  for(const x of out)if(one||Math.abs(x.s-tx.fs)<.3)delete x.s;return out}
 // formatação atual: onde está o cursor (a escrever), a do texto selecionado, ou a do texto novo
-const txNow=tg=>tg?tg.ed?{b:document.queryCommandState('bold'),bg:caretBg(),c:rgbHex(document.queryCommandValue('foreColor'))||col.text}
-  :{b:tg.tx.r.every(x=>x.b),bg:(tg.tx.r[0]||{}).bg||'',c:(tg.tx.r[0]||{}).c||col.text}:{b:txB,bg:txBg,c:col.text};
+const txNow=tg=>tg?tg.ed?{b:document.queryCommandState('bold'),bg:caretBg(),c:rgbHex(document.queryCommandValue('foreColor'))||col.text,s:sizeOf(caretEl()||editing.ta)}
+  :{b:tg.tx.r.every(x=>x.b),bg:(tg.tx.r[0]||{}).bg||'',c:(tg.tx.r[0]||{}).c||col.text,s:(tg.tx.r[0]||{}).s||tg.tx.fs}:{b:txB,bg:txBg,c:col.text,s:ptFs(txPt)};
 let selRaf=0;document.addEventListener('selectionchange',()=>{if(editing&&!selRaf)selRaf=requestAnimationFrame(()=>{selRaf=0;if(editing)tools()})});
 // texto a que se aplica a formatação: o que está a ser escrito ou o selecionado
 const txTarget=()=>editing?{p:editing.p,tx:editing.tx,ed:true}:sel&&sel.tx?{p:sel.p,tx:sel.tx}:null;
 // aplica formatação ({fs,b,bg,c}) ao texto em causa e passa a ser a formatação do texto novo
-// a escrever, o negrito, o realce e a cor vão só para o que está selecionado (ou para o que se escreve a seguir);
-// num texto selecionado com Mover, vão para o texto todo
+// a escrever, o tamanho, o negrito, o realce e a cor vão só para o que está selecionado (ou para o que se escreve a seguir);
+// numa caixa ainda vazia, o tamanho é o da caixa; num texto selecionado com Mover, vão para o texto todo
 function applyTx(pr,tg=txTarget()){if('fs' in pr)txPt=fsPt(pr.fs);if('b' in pr)txB=pr.b;if('bg' in pr)txBg=pr.bg;if('c' in pr)col.text=pr.c;
-  if(tg&&tg.ed){if('fs' in pr){tg.tx.fs=pr.fs;styleEdit()}
+  if(tg&&tg.ed){if('fs' in pr){if(!tg.tx.r.length&&!editing.ta.textContent){tg.tx.fs=pr.fs;styleEdit()}else{editing.px=pr.fs*tg.p.cv.clientWidth/PW+'px';document.execCommand('fontSize',false,'7');fixSize()}}
     if('b' in pr&&pr.b!==document.queryCommandState('bold'))document.execCommand('bold');
     if('bg' in pr)document.execCommand('hiliteColor',false,pr.bg||NOBG);
     if('c' in pr)document.execCommand('foreColor',false,pr.c)}
-  else if(tg){const before=snap(tg.p),{fs,...rp}=pr;if(fs)tg.tx.fs=fs;tg.tx.r=tg.tx.r.map(x=>Object.assign({},x,rp));draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
+  else if(tg){const before=snap(tg.p),{fs,s,...rp}=pr;if(fs)tg.tx.fs=fs;tg.tx.r=tg.tx.r.map(x=>{const y=Object.assign({},x,rp);if(fs)delete y.s;return y});draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
   tools()}
 // a caixa a ser escrita mostra o tamanho do texto
 function styleEdit(){const {tx,ta,p}=editing;ta.style.fontSize=tx.fs*p.cv.clientWidth/PW+'px'}
-function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const r=readRuns(ta);ta.remove();
+// o navegador marca o tamanho escolhido como "o maior" (7): troca-o pelo tamanho certo, também no que se escreve a seguir
+function fixSize(){if(!editing||!editing.px)return;for(const el of editing.ta.querySelectorAll('[style*="xxx-large"],font[size="7"]')){el.style.fontSize=editing.px;el.removeAttribute('size')}}
+function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const r=readRuns(ta,tx);ta.remove();
   if(!r.length){p.texts=p.texts.filter(t=>t!==tx);draw(p);if(isNew)return}else if(JSON.stringify([tx.fs,r])===o){draw(p);return}
   tx.r=r;tx.t=r.map(x=>x.t).join('');draw(p);pushUndo(p,before);savePage(p);saveMeta();tools()}
 const TP=new Map();let pinch=null;
@@ -898,7 +916,7 @@ function placeSel(){if(lsel){if(!pages.includes(lsel.p)||!lsel.box){lsel=null;se
   selbar.innerHTML=orig+'<button type="button" class="del">Apagar foto</button>';
   selbar.style.left=Math.max(0,it.x*r)+'px';selbar.style.top=Math.max(48,it.y*r)+'px';p.wrap.appendChild(selbar)}
 selbar.addEventListener('click',e=>{if(lsel){lassoAction(e);return}if(!sel)return;
-  const z=e.target.closest('.tsz');if(z&&sel.tx){const i=Math.max(0,Math.min(TPT.length-1,TPT.indexOf(fsPt(sel.tx.fs))+ +z.dataset.d));applyTx({fs:ptFs(TPT[i])});return}
+  const z=e.target.closest('.tsz');if(z&&sel.tx){stepTx(sel.p,sel.tx,+z.dataset.d);return}
   if(e.target.closest('.edt')&&sel.tx){const p=sel.p,t=sel.tx;sel=null;placeSel();editText(p,t,snap(p),false);return}
   if(!e.target.closest('.del'))return;const p=sel.p,before=snap(p);if(sel.tx)p.texts=p.texts.filter(t=>t!==sel.tx);else p.items=p.items.filter(i=>i!==sel.it);sel=null;placeSel();draw(p);pushUndo(p,before);savePage(p);saveMeta()});
 
@@ -1121,34 +1139,37 @@ function tools(){const tg=txTarget(),tm=tool==='text'||!!(tg&&tool==='sel');
   $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;
   $('#finger').classList.toggle('on',finger);$('#finger').setAttribute('aria-pressed',finger)}
 // barra do texto: N, tamanho em pontos, realce (com escolha de cor) e pincel de formatação
-function txBar(){const t=txTarget(),{b,bg}=txNow(t),pt=t?fsPt(t.tx.fs):txPt;
+function txBar(){const t=txTarget(),{b,bg,s}=txNow(t),pt=fsPt(s);
   return `<button type="button" class="tb tbold${b?' on':''}" data-b aria-pressed="${b}" aria-label="Negrito" title="Negrito (Ctrl+B)">N</button>`
-   +`<select class="tb tpt" id="tpt" aria-label="Tamanho do texto" title="Tamanho do texto">${TPT.map(v=>`<option value="${v}"${v===pt?' selected':''}>${String(v).replace('.',',')}</option>`).join('')}</select>`
+   +`<button type="button" class="tb tpt" data-ptm aria-haspopup="menu" aria-expanded="false" aria-label="Tamanho do texto: ${ptTxt(pt)}" title="Tamanho do texto (só no que está selecionado)">${ptTxt(pt)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`
    +`<span class="hlg"><button type="button" class="tb hlb${bg?' on':''}" data-hl aria-pressed="${!!bg}" aria-label="Cor de realce: ${TBGS[hlLast]}" title="Cor de realce: ${TBGS[hlLast]}"><svg viewBox="0 0 24 24"><path class="ink" d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path class="ink" d="M4 18.5l2.5-1"/></svg><i style="background:${hlLast}"></i></button><button type="button" class="tb hlm" data-hlm aria-label="Escolher a cor de realce" aria-expanded="false" title="Escolher a cor de realce"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></span>`
    +`<button type="button" class="tb${fmt?' on':''}" data-fmt aria-pressed="${!!fmt}" aria-label="Pincel de formatação" title="Pincel de formatação: copia a formatação deste texto para outro"><svg viewBox="0 0 24 24"><rect class="ink" x="4" y="3" width="14" height="6" rx="1.5"/><path class="ink" d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1" fill="#e8741c" stroke="#e8741c"/></svg></button><span class="sep"></span>`}
+const ptTxt=v=>String(v).replace('.',',');
+// menu por baixo de um botão da barra (cores de realce ou tamanhos); não tira o cursor da caixa de texto
 const hlpop=document.createElement('div');hlpop.className='hlpop';hlpop.setAttribute('role','menu');
-function hlMenu(btn){if(hlpop.isConnected){hlpop.remove();btn.setAttribute('aria-expanded','false');return}
-  hlpop.innerHTML=Object.entries(TBGS).map(([c,t])=>`<button type="button" role="menuitem" data-hc="${c}"><i style="background:${c||'#fff'}"${c?'':' class="none"'}></i>${t}</button>`).join('');
-  const r=btn.getBoundingClientRect();Object.assign(hlpop.style,{left:Math.max(8,Math.min(innerWidth-200,r.left-40))+'px',top:r.bottom+6+'px'});document.body.appendChild(hlpop);btn.setAttribute('aria-expanded','true')}
+function popMenu(btn,html){const open=hlpop.isConnected&&hlpop.dataset.for===btn.className;hlpop.remove();document.querySelectorAll('[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));if(open)return;
+  hlpop.innerHTML=html;hlpop.dataset.for=btn.className;const r=btn.getBoundingClientRect();Object.assign(hlpop.style,{left:Math.max(8,Math.min(innerWidth-200,r.left-40))+'px',top:r.bottom+6+'px',maxHeight:Math.max(160,innerHeight-r.bottom-16)+'px'});
+  document.body.appendChild(hlpop);btn.setAttribute('aria-expanded','true');const on=hlpop.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}
+const hlMenu=btn=>popMenu(btn,Object.entries(TBGS).map(([c,t])=>`<button type="button" role="menuitem" data-hc="${c}"><i style="background:${c||'#fff'}"${c?'':' class="none"'}></i>${t}</button>`).join(''));
+const ptMenu=btn=>{const pt=fsPt(txNow(txTarget()).s);popMenu(btn,TPT.map(v=>`<button type="button" role="menuitemradio" aria-checked="${v===pt}" class="pti${v===pt?' on':''}" data-pt="${v}">${ptTxt(v)}</button>`).join(''))};
 hlpop.addEventListener('pointerdown',e=>{if(editing)e.preventDefault()});
-hlpop.onclick=e=>{const b=e.target.closest('[data-hc]');if(!b)return;const c=b.dataset.hc;if(c)hlLast=c;hlpop.remove();applyTx({bg:c})};
-document.addEventListener('pointerdown',e=>{if(hlpop.isConnected&&!hlpop.contains(e.target)&&!e.target.closest('[data-hlm]'))hlpop.remove()});
+hlpop.onclick=e=>{const b=e.target.closest('[data-hc],[data-pt]');if(!b)return;hlpop.remove();
+  if(b.dataset.pt){applyTx({fs:ptFs(+b.dataset.pt)});return}const c=b.dataset.hc;if(c)hlLast=c;applyTx({bg:c})};
+document.addEventListener('pointerdown',e=>{if(hlpop.isConnected&&!hlpop.contains(e.target)&&!e.target.closest('[data-hlm],[data-ptm]'))hlpop.remove()});
 $('.tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b===t));
   document.querySelectorAll('[data-pan]').forEach(p=>p.hidden=p.dataset.pan!==t.dataset.tab)};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{finishEdit();tool=b.dataset.tool;if(tool!=='sel')clearSel();if(tool!=='lasso')clearLasso();tools()});
-// escolher na barra não tira o cursor da caixa de texto (a lista dos tamanhos guarda a caixa para voltar a ela)
-let tptTg=null;
-['#colors','#sizes','#kinds'].forEach(q=>$(q).addEventListener('pointerdown',e=>{if(e.target.closest('#tpt')){tptTg=txTarget();return}if(editing)e.preventDefault()}));
-$('#kinds').addEventListener('change',e=>{if(e.target.id!=='tpt')return;const tg=tptTg&&tptTg.ed&&!editing&&tptTg.p.texts.includes(tptTg.tx)?{p:tptTg.p,tx:tptTg.tx}:txTarget();tptTg=null;
-  applyTx({fs:ptFs(+e.target.value)},tg);if(tg&&!tg.ed&&tool==='text')editText(tg.p,tg.tx,snap(tg.p),false)});
+// escolher na barra não tira o cursor nem a seleção da caixa de texto
+['#colors','#sizes','#kinds'].forEach(q=>$(q).addEventListener('pointerdown',e=>{if(editing)e.preventDefault()}));
 $('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(tool==='text'||txTarget())applyTx({c});else{col[tool]=c;tools()}};
 $('#kinds').onclick=e=>{const k=e.target.closest('[data-k]'),m=e.target.closest('[data-e]'),tg=txTarget();
   const now=txNow(tg);if(e.target.closest('[data-b]')){applyTx({b:!now.b});return}
   if(e.target.closest('[data-hl]')){applyTx({bg:now.bg===hlLast?'':hlLast});return}
   const hm=e.target.closest('[data-hlm]');if(hm){hlMenu(hm);return}
+  const pm=e.target.closest('[data-ptm]');if(pm){ptMenu(pm);return}
   if(e.target.closest('[data-fmt]')){if(fmt){fmt=null;tools();return}if(!tg){toast('Seleciona ou escreve primeiro o texto com a formatação a copiar.');return}
-    fmt=Object.assign({fs:tg.tx.fs},now);finishEdit();clearSel();tools();toast('Toca no texto a que queres dar esta formatação.');return}
+    fmt=Object.assign({},now,{fs:now.s});finishEdit();clearSel();tools();toast('Toca no texto a que queres dar esta formatação.');return}
   if(k){penT=k.dataset.k;try{localStorage.setItem('caderno-caneta',penT)}catch(e){}}else if(m){erM=m.dataset.e;try{localStorage.setItem('caderno-borracha',erM)}catch(e){}}else return;tools()};
 $('#sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;szi[tool]=+b.dataset.s;tools()};
 $('#finger').onclick=()=>{finger=!finger;try{localStorage.setItem('caderno-dedo',finger?'1':'')}catch(e){}tools()};
