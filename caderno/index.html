@@ -290,6 +290,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PW=1000,PH=1414,LIMIT=230000;
+const AUTOR='Ricardo Coelho';
 const PENS=['#1b1f23','#1f4fd1','#d6342c','#1c8a4a','#8a3ffc'];
 const HLS=['#ffe14d','#7ef0a8','#ff9ecf','#7cc8ff'];
 const CN={'#1b1f23':'Preto','#1f4fd1':'Azul','#d6342c':'Vermelho','#1c8a4a':'Verde','#8a3ffc':'Roxo','#ffe14d':'Amarelo','#7ef0a8':'Verde','#ff9ecf':'Rosa','#7cc8ff':'Azul','#ff6f59':'Coral','#2f6f62':'Verde-escuro','#3b5bdb':'Azul','#e0a526':'Mostarda','#7b4fb0':'Roxo','#2b2d31':'Grafite','#3b6e8f':'Azul-petróleo','#c25b3f':'Tijolo','#5a7d3a':'Verde-oliva','#8a5a9e':'Lilás','#b38420':'Ocre','#4a4f55':'Cinzento','#e8741c':'Laranja','#1d4f91':'Azul-escuro','#c2185b':'Framboesa','#00838f':'Turquesa','#6d4c41':'Castanho','#78909c':'Cinzento-azulado','#464646':'Cinzento Anteros'};
@@ -581,8 +582,8 @@ function paper(ctx,k,type,num){const f=sf();ctx.setTransform(1,0,0,1,0,0);ctx.gl
   if(type==='lines'){ctx.strokeStyle='#b9cbe6';ctx.lineWidth=lw;for(let y=(f>1?16:20)*mm;y<=PH-10*mm;y+=8*mm)L(0,y,PW,y);ctx.strokeStyle='#ef9a91';ctx.lineWidth=lw*1.2;const mx=(f>1?20:25)*mm;L(mx,0,mx,PH)}
   else if(type==='grid'){ctx.strokeStyle='#d3deeb';ctx.lineWidth=lw*.8;const oy=((hmm%5)/2)*mm;for(let x=0;x<=PW+1;x+=g)L(x,0,x,PH);for(let y=oy;y<=PH;y+=g)L(0,y,PW,y)}
   else if(type==='dots'){ctx.fillStyle='#aab6c4';const oy=((hmm%5)/2)*mm;for(let x=g;x<PW;x+=g)for(let y=oy+g;y<PH;y+=g){ctx.beginPath();ctx.arc(x,y,.3*mm,0,7);ctx.fill()}}
-  // número da folha, em baixo ao centro (também sai no PDF)
-  ctx.fillStyle='#6b7a8a';ctx.font='600 '+Math.round(5*mm)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(num,PW/2,PH-5*mm);ctx.textAlign='left'}
+  // rodapé: autor e número da folha, em baixo ao centro (também sai no PDF)
+  ctx.fillStyle='#6b7a8a';ctx.font='600 '+Math.round(5*mm)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(AUTOR+'  ·  '+num,PW/2,PH-5*mm);ctx.textAlign='left'}
 function stroke(ctx,s){const P=s.pts,n=P.length/3;ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineCap='round';ctx.lineJoin='round';
   if(s.t==='h'){ctx.globalAlpha=.4;ctx.globalCompositeOperation='multiply';ctx.lineWidth=s.w;ctx.beginPath();ctx.moveTo(P[0],P[1]);for(let i=1;i<n-1;i++)ctx.quadraticCurveTo(P[i*3],P[i*3+1],(P[i*3]+P[i*3+3])/2,(P[i*3+1]+P[i*3+4])/2);ctx.lineTo(P[n*3-3]+(n===1?.5:0),P[n*3-2]);ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return}
   // esferográfica e tinteiro: a pressão engrossa; feltro: grossura certa; lápis: fino e mais claro
