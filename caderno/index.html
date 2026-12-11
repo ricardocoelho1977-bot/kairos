@@ -316,7 +316,13 @@ let txB=false,txBg='',txPt=12,hlLast='#fff3a3',fmt=null;
 let penT='p',erM='s',penAt=0;try{penT=PTYPES[localStorage.getItem('caderno-caneta')]?localStorage.getItem('caderno-caneta'):'p';erM=localStorage.getItem('caderno-borracha')==='a'?'a':'s'}catch(e){}
 // no PC (rato) entra com a mão; no tablet e no telefone entra com a caneta
 let tool=matchMedia('(hover:hover) and (pointer:fine)').matches?'hand':'pen',col={pen:PENS[0],hl:HLS[0],text:PENS[0]},szi={pen:1,hl:1,eraser:1},finger=false;
-const TH={};
+const TH={},CB={};
+/* caixas de verificação no texto: ☐ por marcar, ☑ marcada (desenhadas como quadrado; marcada fica laranja) */
+const BOXES='☐☑',setT=tx=>tx.t=tx.r.map(x=>x.t).join('');
+function boxAt(ctx,x,y,g,cb){const s=g.s*.74,bx=x+g.s*.04,by=y+g.s*.14,on=g.t==='☑',r=s*.18;cb.push({x:bx,y:by,w:s});
+  ctx.beginPath();ctx.roundRect(bx,by,s,s,r);ctx.lineWidth=Math.max(1.5,g.s*.08);ctx.strokeStyle=on?'#e8741c':g.c;
+  if(on){ctx.fillStyle='#e8741c';ctx.fill()}ctx.stroke();
+  if(on){ctx.beginPath();ctx.moveTo(bx+s*.22,by+s*.52);ctx.lineTo(bx+s*.42,by+s*.72);ctx.lineTo(bx+s*.78,by+s*.3);ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,g.s*.11);ctx.lineCap=ctx.lineJoin='round';ctx.stroke()}}
 let undo=[],redo=[],act=null,pan=null;
 const DRV={},IMG={};
 const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d',{desynchronized:true});
@@ -607,11 +613,11 @@ function render(ctx,k,p,ui){p.num=pages.indexOf(p)+1;paper(ctx,k,p.bg?'blank':cu
   for(const it of p.items){const im=getImg(it.a);if(im)ctx.drawImage(im,it.x,it.y,it.w,it.h);else noImg(ctx,it,ui)
     if(ui&&sel&&sel.it===it)selBox(ctx,it.x,it.y,it.w,it.h)}
   ctx.textBaseline='top';
-  for(const tx of p.texts){const L=wrapTx(ctx,tx);TH[tx.id]=L.reduce((h,l)=>h+l.s*1.35,0);if(ui&&editing&&editing.tx===tx)continue;
+  for(const tx of p.texts){const L=wrapTx(ctx,tx),cb=CB[tx.id]=[];TH[tx.id]=L.reduce((h,l)=>h+l.s*1.35,0);if(ui&&editing&&editing.tx===tx)continue;
     // numa linha com tamanhos diferentes, as letras assentam todas na mesma base (como no Word)
     let y=tx.y;for(const l of L){const gy=g=>y+BASE*(l.s-g.s);
       for(const g of l)if(g.bg){ctx.fillStyle=g.bg;ctx.fillRect(tx.x+g.x,gy(g)-g.s*.108,g.w,g.s*1.35)}
-      for(const g of l){ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=l.s*1.35}
+      for(const g of l){if(g.k){boxAt(ctx,tx.x+g.x,gy(g),g,cb);continue}ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=l.s*1.35}
     if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
   for(const s of p.strokes)stroke(ctx,s);
   if(ui&&lsel&&lsel.p===p&&lsel.box){const b=lsel.box;ctx.fillStyle='#e8741c14';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#e8741c';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([])}}
@@ -626,12 +632,12 @@ function measureBase(){const c=document.createElement('canvas').getContext('2d')
 // parte o texto em linhas que cabem na largura da caixa; cada linha é uma lista de pedaços com a sua formatação e posição
 // cada linha fica com .s, o maior tamanho que tem (uma linha vazia fica com o tamanho do texto onde está)
 function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0,rs=tx.fs;
-  const put=g=>{const l=line[line.length-1];if(l&&l.b===g.b&&l.bg===g.bg&&l.c===g.c&&l.s===g.s){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
+  const put=g=>{const l=line[line.length-1];if(l&&!l.k&&!g.k&&l.b===g.b&&l.bg===g.bg&&l.c===g.c&&l.s===g.s){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
   const end=()=>{line.s=line.reduce((m,g)=>Math.max(m,g.s),0)||rs;out.push(line);line=[];lw=0};
   const flush=()=>{if(!word.length)return;if(lw+ww>tx.w&&line.some(g=>g.t.trim())){while(line.length&&!line[line.length-1].t.trim()){lw-=line.pop().w}end()}word.forEach(put);word=[];ww=0};
-  for(const r of tx.r){rs=r.s||tx.fs;for(const piece of r.t.split(/(\n|[^\S\n]+)/)){if(!piece)continue;
+  for(const r of tx.r){rs=r.s||tx.fs;for(const piece of r.t.split(/(\n|[^\S\n]+|[☐☑])/)){if(!piece)continue;
     if(piece==='\n'){flush();end();continue}
-    ctx.font=txFont(rs,r.b);const g={t:piece,b:r.b,bg:r.bg,c:r.c,s:rs,w:ctx.measureText(piece).width};
+    ctx.font=txFont(rs,r.b);const k=BOXES.includes(piece),g={t:piece,b:r.b,bg:r.bg,c:r.c,s:rs,k,w:k?rs*.95:ctx.measureText(piece).width};
     if(/\s/.test(piece)){flush();if(line.length)put(g)}else{word.push(g);ww+=g.w}}}
   flush();end();return out}
 measureBase();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measureBase();pages.forEach(draw)});
@@ -697,7 +703,12 @@ function hitText(p,x,y){for(let i=p.texts.length-1;i>=0;i--){const t=p.texts[i];
 function hitItem(p,x,y){const t=hitText(p,x,y);if(t)return{tx:t,size:x>t.x+t.w-24&&y>t.y+txH(t)-24};
   for(let i=p.items.length-1;i>=0;i--){const it=p.items[i];if(x>=it.x-20&&x<=it.x+it.w+24&&y>=it.y-20&&y<=it.y+it.h+24)return{it,size:x>it.x+it.w-40&&y>it.y+it.h-40}}return null}
 function clearSel(){if(sel){const sp=sel.p,wasTx=!!sel.tx;sel=null;draw(sp);placeSel();if(wasTx)tools()}}
-function textAt(p,x,y){const hit=hitText(p,x,y);clearSel();if(hit){editText(p,hit,snap(p),false);return}
+// caixa de verificação tocada (com margem para o dedo): devolve o texto e qual das caixas
+function hitBox(p,x,y){for(let i=p.texts.length-1;i>=0;i--){const t=p.texts[i],k=(CB[t.id]||[]).findIndex(b=>x>=b.x-22&&x<=b.x+b.w+22&&y>=b.y-22&&y<=b.y+b.w+22);if(k>=0)return{tx:t,k}}return null}
+function toggleBox(p,{tx,k}){const before=snap(p);let n=0;
+  tx.r=tx.r.map(x=>Object.assign({},x,{t:x.t.replace(/[☐☑]/g,c=>n++===k?(c==='☐'?'☑':'☐'):c)}));setT(tx);
+  draw(p);pushUndo(p,before);savePage(p);saveMeta()}
+function textAt(p,x,y){const bx=hitBox(p,x,y);if(bx){clearSel();toggleBox(p,bx);return}const hit=hitText(p,x,y);clearSel();if(hit){editText(p,hit,snap(p),false);return}
   const before=snap(p),fs=ptFs(txPt),x0=Math.max(20,Math.min(x,PW-220));
   const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',r:[],fs};p.texts.push(tx);editText(p,tx,before,true)}
 // escrever: caixa editável onde se pode pôr só uma palavra a negrito, realçada ou de outra cor (como no Word)
@@ -705,7 +716,8 @@ function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta
   ta.innerHTML=tx.r.map(x=>`<span style="${x.b?'font-weight:700;':''}${x.bg?'background-color:'+x.bg+';':''}${x.s?'font-size:'+x.s*r+'px;':''}color:${x.c}">${esc(x.t)}</span>`).join('');
   Object.assign(ta.style,{left:tx.x*r+'px',top:tx.y*r+'px',width:(tx.w*r)+'px',color:col.text});p.wrap.appendChild(ta);editing={p,tx,ta,before,isNew,o:JSON.stringify([tx.fs,tx.r])};draw(p);
   if(tool!=='text'){tool='text';clearSel()}styleEdit();
-  ta.onblur=finishEdit;ta.addEventListener('input',fixSize);ta.onkeydown=e=>{const k=e.key.toLowerCase();if(e.key==='Escape')ta.blur();else if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}
+  ta.onblur=finishEdit;ta.addEventListener('input',fixSize);ta.onkeydown=e=>{const k=e.key.toLowerCase();if(e.key==='Escape')ta.blur();else if(e.key==='Enter'){e.preventDefault();const lb=lineBefore();if(/^[☐☑] ?$/.test(lb)){for(const c of lb)document.execCommand('delete');return}
+      document.execCommand('insertLineBreak');if(/^[☐☑]/.test(lb))document.execCommand('insertText',false,'☐ ')}
     else if((e.ctrlKey||e.metaKey)&&(k==='i'||k==='u'))e.preventDefault()};
   ta.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\r/g,''))});
   setTimeout(()=>{ta.focus();const rg=document.createRange();rg.selectNodeContents(ta);rg.collapse(false);const se=getSelection();se.removeAllRanges();se.addRange(rg);
@@ -750,9 +762,25 @@ function applyTx(pr,tg=txTarget()){if('fs' in pr)txPt=fsPt(pr.fs);if('b' in pr)t
 function styleEdit(){const {tx,ta,p}=editing;ta.style.fontSize=tx.fs*p.cv.clientWidth/PW+'px'}
 // o navegador marca o tamanho escolhido como "o maior" (7): troca-o pelo tamanho certo, também no que se escreve a seguir
 function fixSize(){if(!editing||!editing.px)return;for(const el of editing.ta.querySelectorAll('[style*="xxx-large"],font[size="7"]')){el.style.fontSize=editing.px;el.removeAttribute('size')}}
+// texto da linha onde está o cursor, até ao cursor
+function lineBefore(){const se=getSelection(),ta=editing.ta;if(!se.rangeCount)return'';const rg=document.createRange();rg.selectNodeContents(ta);rg.setEnd(se.anchorNode,se.anchorOffset);
+  let s='';const walk=n=>{for(const k of n.childNodes){if(k.nodeType===3)s+=k.data;else if(k.nodeName==='BR')s+='\n';else if(k.nodeType===1){if(/^(DIV|P)$/.test(k.nodeName)&&s)s+='\n';walk(k)}}};
+  walk(rg.cloneContents());return s.slice(s.lastIndexOf('\n')+1)}
+// botão da caixa: a escrever, põe (ou tira) a caixa no início da linha do cursor;
+// num texto selecionado, põe caixa em todas as linhas (ou tira, se já todas a tiverem)
+function boxLine(tg){
+  if(tg.ed){const se=getSelection(),lb=lineBefore(),ext=n=>{for(let i=0;i<n;i++)se.modify('extend','forward','character');return se.toString()};
+    if(lb)se.modify('move','backward','paragraphboundary');
+    if(BOXES.includes(ext(1))){se.collapseToStart();if(ext(2)[1]!==' '){se.collapseToStart();ext(1)}document.execCommand('delete')}
+    else{se.collapseToStart();document.execCommand('insertText',false,'☐ ')}
+    if(lb)se.modify('move','forward','paragraphboundary');return}
+  const lines=String(tg.tx.t||'').split('\n').filter(l=>l.trim()),all=lines.every(l=>/^[☐☑]/.test(l)),before=snap(tg.p);let start=true,skip=0;
+  tg.tx.r=tg.tx.r.map(x=>{let t='';for(const c of x.t){if(skip&&(skip--,c===' '))continue;
+    if(start&&c!=='\n'){if(all&&BOXES.includes(c)){skip=1;start=false;continue}if(!all&&!BOXES.includes(c))t+='☐ '}start=c==='\n';t+=c}return Object.assign({},x,{t})}).filter(x=>x.t);
+  setT(tg.tx);draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
 function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const r=readRuns(ta,tx);ta.remove();
   if(!r.length){p.texts=p.texts.filter(t=>t!==tx);draw(p);if(isNew)return}else if(JSON.stringify([tx.fs,r])===o){draw(p);return}
-  tx.r=r;tx.t=r.map(x=>x.t).join('');draw(p);pushUndo(p,before);savePage(p);saveMeta();tools()}
+  tx.r=r;setT(tx);draw(p);pushUndo(p,before);savePage(p);saveMeta();tools()}
 const TP=new Map();let pinch=null;
 const tdist=()=>{const [a,b]=[...TP.values()];return{d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
 function down(p,e){
@@ -775,7 +803,7 @@ function down(p,e){
     if(e.pointerType==='touch'&&!finger){clearLasso();startPan(p,e);return}
     if(e.button>0)return;e.preventDefault();clearLasso();p.cv.setPointerCapture(e.pointerId);act={p,id:e.pointerId,lasso:'draw',path:[x,y]};
     p.wrap.appendChild(ov);ov.width=p.cv.width;ov.height=p.cv.height;ov.style.width=p.cv.style.width;ov.style.height=p.cv.style.height;return}
-  if(tool==='sel'){const [x,y]=pos(p,e),h=hitItem(p,x,y);
+  if(tool==='sel'){const [x,y]=pos(p,e),bx=hitBox(p,x,y);if(bx){e.preventDefault();clearSel();toggleBox(p,bx);return}const h=hitItem(p,x,y);
     if(h){e.preventDefault();p.cv.setPointerCapture(e.pointerId);const o=h.it||h.tx,prev=sel&&sel.p;sel=h.it?{p,it:o}:{p,tx:o};if(prev&&prev!==p)draw(prev);act={p,id:e.pointerId,mode:h.size?'size':'move',it:o,kind:h.it?'img':'tx',ox:x-o.x,oy:y-o.y,ar:h.it?o.h/o.w:0,before:snap(p),changed:false};draw(p);placeSel();tools();return}
     clearSel()}
   if(tool==='text'&&e.pointerType!=='touch'){if(e.button>0)return;e.preventDefault();const [x,y]=pos(p,e);textAt(p,x,y);return}
@@ -1156,7 +1184,8 @@ function txBar(){const t=txTarget(),{b,bg,s}=txNow(t),pt=fsPt(s);
   return `<button type="button" class="tb tbold${b?' on':''}" data-b aria-pressed="${b}" aria-label="Negrito" title="Negrito (Ctrl+B)">N</button>`
    +`<button type="button" class="tb tpt" data-ptm aria-haspopup="menu" aria-expanded="false" aria-label="Tamanho do texto: ${ptTxt(pt)}" title="Tamanho do texto (só no que está selecionado)">${ptTxt(pt)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`
    +`<span class="hlg"><button type="button" class="tb hlb${bg?' on':''}" data-hl aria-pressed="${!!bg}" aria-label="Cor de realce: ${TBGS[hlLast]}" title="Cor de realce: ${TBGS[hlLast]}"><svg viewBox="0 0 24 24"><path class="ink" d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path class="ink" d="M4 18.5l2.5-1"/></svg><i style="background:${hlLast}"></i></button><button type="button" class="tb hlm" data-hlm aria-label="Escolher a cor de realce" aria-expanded="false" title="Escolher a cor de realce"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></span>`
-   +`<button type="button" class="tb${fmt?' on':''}" data-fmt aria-pressed="${!!fmt}" aria-label="Pincel de formatação" title="Pincel de formatação: copia a formatação deste texto para outro"><svg viewBox="0 0 24 24"><rect class="ink" x="4" y="3" width="14" height="6" rx="1.5"/><path class="ink" d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1" fill="#e8741c" stroke="#e8741c"/></svg></button><span class="sep"></span>`}
+   +`<button type="button" class="tb${fmt?' on':''}" data-fmt aria-pressed="${!!fmt}" aria-label="Pincel de formatação" title="Pincel de formatação: copia a formatação deste texto para outro"><svg viewBox="0 0 24 24"><rect class="ink" x="4" y="3" width="14" height="6" rx="1.5"/><path class="ink" d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1" fill="#e8741c" stroke="#e8741c"/></svg></button>`
+   +`<button type="button" class="tb" data-cb aria-label="Caixa de verificação" title="Caixa de verificação: põe ou tira uma caixa no início da linha. Toca na caixa para a marcar."><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="ink" x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6" stroke="#e8741c" stroke-width="2.4"/></svg></button><span class="sep"></span>`}
 const ptTxt=v=>String(v).replace('.',',');
 // menu por baixo de um botão da barra (cores de realce ou tamanhos); não tira o cursor da caixa de texto
 const hlpop=document.createElement('div');hlpop.className='hlpop';hlpop.setAttribute('role','menu');
@@ -1181,6 +1210,7 @@ $('#kinds').onclick=e=>{const k=e.target.closest('[data-k]'),m=e.target.closest(
   if(e.target.closest('[data-hl]')){applyTx({bg:now.bg===hlLast?'':hlLast});return}
   const hm=e.target.closest('[data-hlm]');if(hm){hlMenu(hm);return}
   const pm=e.target.closest('[data-ptm]');if(pm){ptMenu(pm);return}
+  if(e.target.closest('[data-cb]')){if(tg)boxLine(tg);else toast('Toca na folha onde queres escrever e carrega outra vez na caixa.');return}
   if(e.target.closest('[data-fmt]')){if(fmt){fmt=null;tools();return}if(!tg){toast('Seleciona ou escreve primeiro o texto com a formatação a copiar.');return}
     fmt=Object.assign({},now,{fs:now.s});finishEdit();clearSel();tools();toast('Toca no texto a que queres dar esta formatação.');return}
   if(k){penT=k.dataset.k;try{localStorage.setItem('caderno-caneta',penT)}catch(e){}}else if(m){erM=m.dataset.e;try{localStorage.setItem('caderno-borracha',erM)}catch(e){}}else return;tools()};
