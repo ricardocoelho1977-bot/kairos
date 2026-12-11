@@ -54,7 +54,8 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-weight:500}
 .btn:hover{border-color:var(--accent)}
 .btn.primary,.primary{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink);font-weight:600;border-radius:6px;min-height:48px;padding:0 20px}
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 20px}
+/* pastas e cadernos na mesma grelha: colunas com a mesma largura */
+.shelf,.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 20px}
 .book{position:relative}
 .cover{display:block;width:100%;aspect-ratio:1/1.33;border:0;border-radius:4px 10px 10px 4px;padding:18px 14px 14px 26px;text-align:left;color:#fff;position:relative;box-shadow:0 10px 18px -12px #0008,inset 10px 0 0 #0002,inset 11px 0 0 #fff2}
 .cover:hover{outline:2px solid var(--accent);outline-offset:3px}
@@ -73,7 +74,7 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 /* nome na cor da capa (tapa o desenho por baixo), letra branca */
 .cover .lbl{display:block;background-color:inherit;color:#fff;border-radius:3px;padding:8px 10px;font:700 20px/1.15 var(--f-head);overflow-wrap:anywhere;box-shadow:0 0 0 1px #ffffff40}
 .more{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#0004;color:#fff;font-size:18px;line-height:1}
-.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:28px}
+.folders{margin-bottom:28px}
 .folders:empty{display:none}
 .fd{position:relative}
 .fdb{display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:104px;border:0;border-radius:4px 10px 10px 10px;padding:14px 52px 12px 16px;text-align:left;color:#fff;position:relative;margin-top:12px;box-shadow:0 10px 18px -12px #0008}
@@ -223,7 +224,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
   /* caderno no telefone: os separadores descem para uma linha própria */
   .b1{grid-template-columns:1fr auto}.tabs{grid-column:1/-1;grid-row:2;justify-content:center}.tabs button{padding:0 10px;font-size:14px}
   .b2{flex-wrap:wrap}.pan{flex-basis:100%}.b2r{margin-left:auto}
-  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:17px}}
+  .shelf,.folders{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.cover .lbl{font-size:17px}}
 </style>
 </head>
 <body>
