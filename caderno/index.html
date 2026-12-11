@@ -312,7 +312,7 @@ let nbs=[],fds=[],curFd='',cur=null,pages=[],sel=null,lsel=null,editing=null;
 const TBGS={'':'Sem cor','#fff3a3':'Amarelo','#c8f5d6':'Verde','#ffd6e8':'Rosa','#cfe8ff':'Azul','#e6e8eb':'Cinzento'};
 const TPT=[8,9,9.5,10,10.5,11,11.5,12,14,16,18,20,24,28,36,48,72];
 const ptFs=pt=>Math.round(pt*1.68*sf()),fsPt=fs=>{const v=fs/(1.68*sf());return TPT.reduce((b,x)=>Math.abs(x-v)<Math.abs(b-v)?x:b)};
-let txB=false,txBg='',txPt=16,hlLast='#fff3a3',fmt=null;
+let txB=false,txBg='',txPt=12,hlLast='#fff3a3',fmt=null;
 let penT='p',erM='s',penAt=0;try{penT=PTYPES[localStorage.getItem('caderno-caneta')]?localStorage.getItem('caderno-caneta'):'p';erM=localStorage.getItem('caderno-borracha')==='a'?'a':'s'}catch(e){}
 // no PC (rato) entra com a mão; no tablet e no telefone entra com a caneta
 let tool=matchMedia('(hover:hover) and (pointer:fine)').matches?'hand':'pen',col={pen:PENS[0],hl:HLS[0],text:PENS[0]},szi={pen:1,hl:1,eraser:1},finger=false;
