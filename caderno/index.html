@@ -536,7 +536,7 @@ async function initSync(){
   addEventListener('online',()=>{loadGis().catch(()=>{});syncLoop()});
   addEventListener('offline',syncUI);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncLoop()});
-  setInterval(()=>{if(document.visibilityState==='visible')syncLoop()},60000);
+  setInterval(()=>{if(document.visibilityState==='visible')syncLoop()},30000);
   syncLoop()}
 const Q={},T={};let busyN=0;
 function write(id,fn){const e=Q[id]||(Q[id]={busy:false,next:null});e.next=fn;pump(id)}
@@ -562,7 +562,7 @@ const sanBg=b=>b&&okId(b.a)?{a:b.a,w:Math.max(1,num(b.w,PW)),h:Math.max(1,num(b.
 const sanRun=(o,c)=>({t:String(o&&o.t||'').slice(0,8000),b:!!(o&&o.b),bg:o&&TBGS[o.bg]&&o.bg?o.bg:'',c:/^#[0-9a-f]{6}$/i.test(o&&o.c||'')?o.c:c});
 // texto: caixa com tamanho próprio; dentro, partes (r) com negrito, realce e cor próprios
 const sanTx=a=>Array.isArray(a)?a.filter(o=>o&&typeof o.t==='string').map(o=>{const c=/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:'#1b1f23',r=Array.isArray(o.r)&&o.r.length?o.r.slice(0,500).map(x=>sanRun(x,c)):[sanRun(o,c)];
-  return{id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),fs:Math.min(130,Math.max(8,num(o.fs,30))),r,t:r.map(x=>x.t).join('')}}):[];
+  return{id:okId(o.id)?o.id:rid(),x:num(o.x,0),y:num(o.y,0),w:Math.max(80,num(o.w,400)),fs:Math.min(130,Math.max(8,num(o.fs,30))),lh:Math.min(300,Math.max(0,num(o.lh,0))),r,t:r.map(x=>x.t).join('')}}):[];
 const sanAu=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.a)).map(o=>({id:okId(o.id)?o.id:rid(),a:o.a,x:num(o.x,PW-220),y:num(o.y,30),d:Math.max(0,num(o.d,0)),at:num(o.at,0)})):[];
 const sanRefs=a=>Array.isArray(a)?a.filter(o=>o&&okId(o.o)).map(o=>({nm:String(o.nm||'PDF').slice(0,200),o:o.o})):[];
 const sanPdfs=a=>Array.isArray(a)?a.map(o=>({nm:String(o&&o.nm||'PDF').slice(0,200),d:sanD(o&&o.d),o:o&&okId(o.o)?o.o:''})):[];
@@ -613,11 +613,12 @@ function render(ctx,k,p,ui){p.num=pages.indexOf(p)+1;paper(ctx,k,p.bg?'blank':cu
   for(const it of p.items){const im=getImg(it.a);if(im)ctx.drawImage(im,it.x,it.y,it.w,it.h);else noImg(ctx,it,ui)
     if(ui&&sel&&sel.it===it)selBox(ctx,it.x,it.y,it.w,it.h)}
   ctx.textBaseline='top';
-  for(const tx of p.texts){const L=wrapTx(ctx,tx),cb=CB[tx.id]=[];TH[tx.id]=L.reduce((h,l)=>h+l.s*1.35,0);if(ui&&editing&&editing.tx===tx)continue;
+  for(const tx of p.texts){const L=wrapTx(ctx,tx),cb=CB[tx.id]=[];TH[tx.id]=L.reduce((h,l)=>h+lineH(tx,l),0);if(ui&&editing&&editing.tx===tx)continue;
     // numa linha com tamanhos diferentes, as letras assentam todas na mesma base (como no Word)
-    let y=tx.y;for(const l of L){const gy=g=>y+BASE*(l.s-g.s);
+    // em folha de linhas ou quadrículas, a base das letras assenta na linha da folha
+    let y=tx.y;for(const l of L){const H=lineH(tx,l),gy=tx.lh?g=>y+H-tx.lh*.04-BASE*g.s:g=>y+BASE*(l.s-g.s);
       for(const g of l)if(g.bg){ctx.fillStyle=g.bg;ctx.fillRect(tx.x+g.x,gy(g)-g.s*.108,g.w,g.s*1.35)}
-      for(const g of l){if(g.k){boxAt(ctx,tx.x+g.x,gy(g),g,cb);continue}ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=l.s*1.35}
+      for(const g of l){if(g.k){boxAt(ctx,tx.x+g.x,gy(g),g,cb);continue}ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=H}
     if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
   for(const s of p.strokes)stroke(ctx,s);
   if(ui&&lsel&&lsel.p===p&&lsel.box){const b=lsel.box;ctx.fillStyle='#e8741c14';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#e8741c';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([])}}
@@ -625,6 +626,8 @@ function render(ctx,k,p,ui){p.num=pages.indexOf(p)+1;paper(ctx,k,p.bg?'blank':cu
 function stepTx(p,tx,d){const before=snap(p),st=fs=>ptFs(TPT[Math.max(0,Math.min(TPT.length-1,TPT.indexOf(fsPt(fs))+d))]);
   tx.r=tx.r.map(x=>x.s?Object.assign({},x,{s:st(x.s)}):x);tx.fs=st(tx.fs);txPt=fsPt(tx.fs);draw(p);placeSel();pushUndo(p,before);savePage(p);saveMeta();tools()}
 function selBox(ctx,x,y,w,h){ctx.strokeStyle='#e8741c';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.strokeRect(x-6,y-6,w+12,h+12);ctx.setLineDash([]);ctx.fillStyle='#e8741c';ctx.fillRect(x+w-16,y+h-16,44,44)}
+// altura de uma linha do texto: livre (1,35 × tamanho) ou uma ou mais linhas da folha
+const lineH=(t,l)=>t.lh?Math.max(1,Math.ceil(l.s*1.1/t.lh))*t.lh:l.s*1.35;
 const txFont=(s,b)=>(b?'700 ':'')+s+'px Inter, system-ui, sans-serif';
 // distância do cimo da letra à linha de base, em fração do tamanho (para alinhar tamanhos diferentes)
 let BASE=.8;
@@ -698,7 +701,7 @@ function pushUndo(p,before){undo.push({n:p.n,before});if(undo.length>200)undo.sh
 /* ---------- input ---------- */
 function pos(p,e){const r=p.cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*PW*10)/10,Math.round((e.clientY-r.top)/r.height*PH*10)/10]}
 const pr=e=>e.pointerType==='pen'?Math.max(1,Math.min(9,Math.round(e.pressure*9))):5;
-const txH=t=>TH[t.id]||t.fs*1.35;
+const txH=t=>TH[t.id]||t.lh||t.fs*1.35;
 function hitText(p,x,y){for(let i=p.texts.length-1;i>=0;i--){const t=p.texts[i];if(x>=t.x-16&&x<=t.x+t.w+30&&y>=t.y-16&&y<=t.y+txH(t)+30)return t}return null}
 function hitItem(p,x,y){const t=hitText(p,x,y);if(t)return{tx:t,size:x>t.x+t.w-24&&y>t.y+txH(t)-24};
   for(let i=p.items.length-1;i>=0;i--){const it=p.items[i];if(x>=it.x-20&&x<=it.x+it.w+24&&y>=it.y-20&&y<=it.y+it.h+24)return{it,size:x>it.x+it.w-40&&y>it.y+it.h-40}}return null}
@@ -710,7 +713,20 @@ function toggleBox(p,{tx,k}){const before=snap(p);let n=0;
   draw(p);pushUndo(p,before);savePage(p);saveMeta()}
 function textAt(p,x,y){const bx=hitBox(p,x,y);if(bx){clearSel();toggleBox(p,bx);return}const hit=hitText(p,x,y);clearSel();if(hit){editText(p,hit,snap(p),false);return}
   const before=snap(p),fs=ptFs(txPt),x0=Math.max(20,Math.min(x,PW-220));
-  const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',r:[],fs};p.texts.push(tx);editText(p,tx,before,true)}
+  const tx={id:rid(),x:x0,y:Math.max(10,Math.min(PH-fs*2,y-fs*.6)),w:Math.max(200,PW-50-x0),t:'',r:[],fs};
+  const R=rule(p);if(R){tx.lh=R.step;tx.y=baseAt(R,Math.ceil((y-R.start)/R.step-.15))-R.step}
+  p.texts.push(tx);editText(p,tx,before,true)}
+// folha de linhas (8 mm) ou quadrículas (5 mm): as linhas onde o texto assenta
+function rule(p){if(!cur||p.bg)return null;const mm=PW/(cur.size==='a5'?148:210);
+  if(cur.paper==='lines')return{start:(sf()>1?16:20)*mm,step:8*mm,end:PH-10*mm};
+  if(cur.paper==='grid'){const g=5*mm;return{start:((PH/mm%5)/2)*mm+g,step:g,end:PH-g}}return null}
+const baseAt=(R,k)=>R.start+Math.max(0,Math.min(Math.floor((R.end-R.start)/R.step+1e-6),k))*R.step;
+// encaixa o texto na linha da folha mais próxima (b: onde está agora a base da 1.ª linha)
+function snapTx(p,t,b){const R=rule(p);if(!R)return false;t.lh=R.step;t.y=baseAt(R,Math.round((b-R.start)/R.step))-t.lh;return true}
+// textos antigos, ou de outro tipo de folha: passam a assentar nas linhas
+function migrateTx(){pages.forEach(p=>{const R=rule(p);if(!R)return;let ch=false;
+  for(const t of p.texts)if(t.lh!==R.step)ch=snapTx(p,t,t.lh?t.y+t.lh:t.y+BASE*t.fs)||ch;
+  if(ch){draw(p);savePage(p)}})}
 // escrever: caixa editável onde se pode pôr só uma palavra a negrito, realçada ou de outra cor (como no Word)
 function editText(p,tx,before,isNew){finishEdit();const r=p.cv.clientWidth/PW,ta=document.createElement('div');ta.className='ted';ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.setAttribute('aria-label','Texto');
   ta.innerHTML=tx.r.map(x=>`<span style="${x.b?'font-weight:700;':''}${x.bg?'background-color:'+x.bg+';':''}${x.s?'font-size:'+x.s*r+'px;':''}color:${x.c}">${esc(x.t)}</span>`).join('');
@@ -759,7 +775,9 @@ function applyTx(pr,tg=txTarget()){if('fs' in pr)txPt=fsPt(pr.fs);if('b' in pr)t
   else if(tg){const before=snap(tg.p),{fs,s,...rp}=pr;if(fs)tg.tx.fs=fs;tg.tx.r=tg.tx.r.map(x=>{const y=Object.assign({},x,rp);if(fs)delete y.s;return y});draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
   tools()}
 // a caixa a ser escrita mostra o tamanho do texto
-function styleEdit(){const {tx,ta,p}=editing;ta.style.fontSize=tx.fs*p.cv.clientWidth/PW+'px'}
+function styleEdit(){const {tx,ta,p}=editing,r=p.cv.clientWidth/PW;ta.style.fontSize=tx.fs*r+'px';
+  if(!tx.lh)return;mctx.font=txFont(tx.fs,false);const m=mctx.measureText('Hg'),a=m.fontBoundingBoxAscent||tx.fs*.97,d=m.fontBoundingBoxDescent||tx.fs*.24;
+  Object.assign(ta.style,{lineHeight:tx.lh*r+'px',top:(tx.y+tx.lh*.96-(tx.lh-a-d)/2-a)*r+'px',background:'transparent'})}
 // o navegador marca o tamanho escolhido como "o maior" (7): troca-o pelo tamanho certo, também no que se escreve a seguir
 function fixSize(){if(!editing||!editing.px)return;for(const el of editing.ta.querySelectorAll('[style*="xxx-large"],font[size="7"]')){el.style.fontSize=editing.px;el.removeAttribute('size')}}
 // texto da linha onde está o cursor, até ao cursor
@@ -850,7 +868,7 @@ function up(p,e){
   if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.hold);if(a.pen)penAt=Date.now();
   if(a.lasso){if(a.lasso==='draw'){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();finishLasso(p,a.path)}
     else if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
-  if(a.mode){if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
+  if(a.mode){if(a.changed){if(a.kind==='tx'&&a.it.lh)snapTx(p,a.it,a.it.y+a.it.lh);draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
   if(a.s){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();
     const gone=a.s.t!=='h'&&!a.shape?scribbled(p,a.s):null;
     if(gone){p.strokes=p.strokes.filter(x=>!gone.has(x));draw(p);a.changed=true;toast('Apagado ao riscar por cima.',4500,{label:'Anular',fn:()=>hist(undo,redo)})}
@@ -1111,8 +1129,8 @@ $('#shGrid').onclick=e=>{const g=e.target.closest('[data-go]'),m=e.target.closes
 async function buildPdf(){if(!window.jspdf)throw 0;const used=new Set();pages.forEach(p=>{if(p.bg)used.add(p.bg.a);p.items.forEach(i=>used.add(i.a))});
   await Promise.all([...used].map(async a=>{const u=await assetURL(a);if(!u)return;const im=IMG[a]||(IMG[a]=new Image());if(!im.src)im.src=u;await im.decode().catch(()=>{})}));
   finishEdit();const a5=cur.size==='a5',W=a5?148:210,H=a5?210:297;
-  const doc=new window.jspdf.jsPDF({unit:'mm',format:a5?'a5':'a4'}),c=document.createElement('canvas');c.width=1240;c.height=Math.round(1240*PH/PW);const x=c.getContext('2d');
-  pages.forEach((p,i)=>{if(i)doc.addPage();render(x,c.width/PW,p,false);doc.addImage(c.toDataURL('image/jpeg',.88),'JPEG',0,0,W,H)});return doc.output('blob')}
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:a5?'a5':'a4'}),c=document.createElement('canvas');c.width=a5?1748:2480;c.height=Math.round(c.width*PH/PW);const x=c.getContext('2d');
+  pages.forEach((p,i)=>{if(i)doc.addPage();render(x,c.width/PW,p,false);doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,W,H,undefined,'FAST')});return doc.output('blob')}
 $('#exp').onclick=()=>dialog(`<h2>Exportar “${esc(cur.title||'Caderno')}”</h2><div class="big"><button type="button" id="eDl">Descarregar PDF</button><button type="button" id="eDr">Guardar PDF no Google Drive</button></div><div class="acts"><button type="button" class="ghost" data-x>Fechar</button></div>`,(f,close)=>{
   const name=withExt(cleanName(cur.title||'caderno'),'application/pdf');
   f.querySelector('#eDl').onclick=async()=>{close();stat('A gerar o PDF…');try{const b=await buildPdf(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);stat('')}catch(e){stat('');toast('O PDF não foi descarregado.')}};
@@ -1218,7 +1236,7 @@ $('#sizes').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;szi[to
 $('#finger').onclick=()=>{finger=!finger;try{localStorage.setItem('caderno-dedo',finger?'1':'')}catch(e){}tools()};
 try{finger=!!localStorage.getItem('caderno-dedo')}catch(e){}
 $('#paper').innerHTML=Object.entries(PAPERS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-$('#paper').onchange=e=>{cur.paper=e.target.value;pages.forEach(draw);saveMeta()};
+$('#paper').onchange=e=>{cur.paper=e.target.value;migrateTx();pages.forEach(draw);saveMeta()};
 $('#psize').onchange=e=>{finishEdit();cur.size=e.target.value;lastW=pageW();pages.forEach(p=>sizePage(p,lastW));placeSel();saveMeta()};
 $('#addPage').onclick=()=>{newPage();showPage(pages.length-1,1)};
 $('#back').onclick=()=>{if(rec){recStop().then(()=>$('#back').click());return}player.pause();sideHide();$('#sheets').hidden=true;SD.o='';finishEdit();flush();pages.forEach(p=>io.unobserve(p.wrap));curFd=cur&&fdById(cur.folder)?cur.folder:'';cur=null;sel=null;lsel=null;selbar.remove();pages=[];pagesEl.innerHTML='';$('#view').hidden=true;$('#lib').hidden=false;loadLib()};
@@ -1260,7 +1278,7 @@ function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   if(q||qTag){const Q=norm(q),found=nbs.filter(n=>(!qTag||tagsOf(n).includes(qTag))&&(!Q||norm(n.title+' '+tagsOf(n).join(' ')+' '+fdLabel(n.folder)).includes(Q)));
     fe.innerHTML='';el.innerHTML=found.length?found.map(n=>coverHTML(n,true)).join(''):`<div class="empty"><strong>Nenhum caderno encontrado</strong><p style="margin:0">Experimenta outra palavra${qTag?' ou tira a etiqueta «'+esc(qTag)+'»':''}.</p></div>`;return}
   const subs=fds.filter(f=>fdParent(f)===curFd).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt'));
-  const here=nbs.filter(n=>inFd(n)===curFd);
+  const here=nbs.filter(n=>inFd(n)===curFd).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'pt',{numeric:true,sensitivity:'base'}));
   fe.innerHTML=subs.map(f=>{const nn=nbs.filter(n=>inFd(n)===f.id).length,ns=fds.filter(g=>fdParent(g)===f.id).length;
     return `<div class="fd"><button class="fdb" data-go="${esc(f.id)}" style="background:${FCOLS.includes(f.color)?f.color:FCOLS[0]}"><strong>${esc(f.name||'Pasta')}</strong><small>${ns?ns+(ns===1?' pasta · ':' pastas · '):''}${nn} ${nn===1?'caderno':'cadernos'}</small></button><button class="more" data-fdedit="${esc(f.id)}" aria-label="Opções da pasta">⋯</button></div>`}).join('');
   if(!here.length){el.innerHTML=subs.length?'':`<div class="empty"><strong>${curFd?'Esta pasta está vazia':'Ainda não tens cadernos'}</strong><p style="margin:0">Cria um caderno ou uma pasta${curFd?' aqui dentro':''}, ou começa a partir de um PDF.</p></div>`;return}
@@ -1282,7 +1300,7 @@ async function openNb(nb){pages.forEach(p=>io.unobserve(p.wrap));Z=1;$('#zoomL')
   $('#title').textContent=nb.title||'Sem nome';$('#paper').value=cur.paper;$('#psize').value=cur.size;tools();stat('A abrir…');lastW=pageW();
   let docs=[];try{docs=await S.query('nb',nb.id)}catch(e){toast('Não foi possível abrir as folhas.')}
   if(cur!==nb)return;const n=Math.max(+nb.pages||1,...docs.map(d=>(+d.n||0)+1));
-  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
+  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);migrateTx();let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
 async function createNb(v){const id=rid(),n={id,kind:'nb',title:v.title||'Sem nome',paper:v.paper,size:v.size||'a4',cover:v.cover,pat:v.pat||'liso',logo:!!v.logo,folder:v.folder||'',pages:1,tags:v.tags||[],created:Date.now(),updated:Date.now()};
   const m=Object.assign({},n);delete m.id;try{await S.set('nb_'+id,m)}catch(err){fail(err);return null}nbs.unshift(n);return n}
 function saveFd(f){const m=Object.assign({},f);delete m.id;write('fd_'+f.id,()=>m)}
