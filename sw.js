@@ -1,6 +1,6 @@
 /* Kairos: guarda a app no aparelho para abrir sem rede.
    Abre sempre da cópia guardada e atualiza-a em segundo plano. */
-const CACHE = 'kairos-v5';
+const CACHE = 'kairos-v6';
 const APP = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {
