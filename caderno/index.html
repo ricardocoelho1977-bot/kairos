@@ -329,7 +329,7 @@ function boxAt(ctx,x,y,g,cb){const s=g.s*.74,bx=x+g.s*.04,by=y+g.s*.14,on=g.t===
   if(on){ctx.beginPath();ctx.moveTo(bx+s*.22,by+s*.52);ctx.lineTo(bx+s*.42,by+s*.72);ctx.lineTo(bx+s*.78,by+s*.3);ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,g.s*.11);ctx.lineCap=ctx.lineJoin='round';ctx.stroke()}}
 let undo=[],redo=[],act=null,pan=null;
 const DRV={},IMG={};
-const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d',{desynchronized:true});
+const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d');
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_.:~@+-]{1,200}$/.test(v);
 const okUrl=v=>typeof v==='string'&&/^https:\/\//.test(v)?v:'';
