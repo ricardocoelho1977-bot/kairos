@@ -168,6 +168,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 @keyframes tn{from{transform:translateX(60px) rotateY(-8deg);opacity:.2}}@keyframes tp{from{transform:translateX(-60px) rotateY(8deg);opacity:.2}}
 @media(prefers-reduced-motion:reduce){.turn-n,.turn-p{animation:none}}
 .zl{min-width:56px;font-variant-numeric:tabular-nums}
+.page.edge-r::after,.page.edge-l::after{content:'';position:absolute;top:0;bottom:0;width:10px;background:var(--accent);opacity:.75;pointer-events:none}.page.edge-r::after{right:0}.page.edge-l::after{left:0}
 .page{position:relative;box-shadow:0 10px 24px -14px #0009,0 0 0 1px var(--line);background:#fff;line-height:0}
 .page canvas{display:block;touch-action:none}
 .pages.hand canvas{cursor:grab}.pages.hand canvas:active{cursor:grabbing}
@@ -726,6 +727,13 @@ function rule(p){if(!cur||p.bg)return null;const mm=PW/(cur.size==='a5'?148:210)
 const baseAt=(R,k)=>R.start+Math.max(0,Math.min(Math.floor((R.end-R.start)/R.step+1e-6),k))*R.step;
 // encaixa o texto na linha da folha mais próxima (b: onde está agora a base da 1.ª linha)
 function snapTx(p,t,b){const R=rule(p);if(!R)return false;t.lh=R.step;t.y=baseAt(R,Math.round((b-R.start)/R.step))-t.lh;return true}
+// texto que passa do fundo da folha: vai inteiro para o cimo da folha seguinte (se estiver vazia) ou de uma folha nova a seguir
+// (um texto maior que uma folha inteira fica onde está); devolve a folha para onde foi
+function fitTx(p,t){const mm=PW/(cur.size==='a5'?148:210),lim=PH-12*mm,h=wrapTx(mctx,t).reduce((s,l)=>s+lineH(t,l),0);
+  if(t.y+h<=lim||h>lim-15*mm||!pages.includes(p))return null;
+  const i=pages.indexOf(p)+1,q=pages[i]&&blank(pages[i])?pages[i]:addPage(null,i),R=rule(q);
+  p.texts=p.texts.filter(x=>x!==t);q.texts.push(t);if(R&&t.lh){t.lh=R.step;t.y=R.start-R.step}else t.y=15*mm;
+  undo=[];redo=[];draw(p);draw(q);for(let j=i-1;j<pages.length;j++)savePage(pages[j]);saveMeta();tools();return q}
 // textos antigos, ou de outro tipo de folha: passam a assentar nas linhas
 function migrateTx(){pages.forEach(p=>{const R=rule(p);if(!R)return;let ch=false;
   for(const t of p.texts)if(t.lh!==R.step)ch=snapTx(p,t,t.lh?t.y+t.lh:t.y+BASE*t.fs)||ch;
@@ -801,7 +809,9 @@ function boxLine(tg){
   setT(tg.tx);draw(tg.p);placeSel();pushUndo(tg.p,before);savePage(tg.p);saveMeta()}
 function finishEdit(){if(!editing)return;const {p,tx,ta,before,isNew,o}=editing;editing=null;const r=readRuns(ta,tx);ta.remove();
   if(!r.length){p.texts=p.texts.filter(t=>t!==tx);draw(p);if(isNew)return}else if(JSON.stringify([tx.fs,r])===o){draw(p);return}
-  tx.r=r;setT(tx);draw(p);pushUndo(p,before);savePage(p);saveMeta();tools()}
+  tx.r=r;setT(tx);draw(p);pushUndo(p,before);savePage(p);saveMeta();tools();movedTo(fitTx(p,tx))}
+// depois de um texto passar para outra folha: mostra essa folha
+function movedTo(q){if(!q)return;const j=pages.indexOf(q);showPage(j,1);toast('O texto não cabia: passou para o início da folha '+(j+1)+'.')}
 const TP=new Map();let pinch=null;
 const tdist=()=>{const [a,b]=[...TP.values()];return{d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
 function down(p,e){
@@ -843,8 +853,8 @@ function move(p,e){
   if(!act||e.pointerId!==act.id)return;
   if(act.lasso){const [x,y]=pos(p,e);
     if(act.lasso==='draw'){const P=act.path;if(Math.hypot(x-P[P.length-2],y-P[P.length-1])>2){P.push(x,y);lassoLive(act)}}
-    else{shiftSel(x-act.lx,y-act.ly);act.lx=x;act.ly=y;act.changed=true;if(!draft)draft=requestAnimationFrame(()=>{draft=0;draw(p);placeSel()})}return}
-  if(act.mode){const [x,y]=pos(p,e),it=act.it;if(act.mode==='move'){it.x=Math.max(-it.w+40,Math.min(PW-40,x-act.ox));it.y=Math.max(-(it.h||40)+40,Math.min(PH-40,y-act.oy))}else if(act.kind==='tx'){it.w=Math.max(80,x-it.x)}else{it.w=Math.max(60,x-it.x);it.h=it.w*act.ar}
+    else{shiftSel(x-act.lx,y-act.ly);act.lx=x;act.ly=y;act.changed=true;edgeCheck(p,act,x);if(!draft)draft=requestAnimationFrame(()=>{draft=0;draw(p);placeSel()})}return}
+  if(act.mode){const [x,y]=pos(p,e),it=act.it;if(act.mode==='move'){it.x=Math.max(-it.w+40,Math.min(PW-40,x-act.ox));it.y=Math.max(-(it.h||40)+40,Math.min(PH-40,y-act.oy));edgeCheck(p,act,x)}else if(act.kind==='tx'){it.w=Math.max(80,x-it.x)}else{it.w=Math.max(60,x-it.x);it.h=it.w*act.ar}
     act.changed=true;if(!draft)draft=requestAnimationFrame(()=>{draft=0;draw(p);placeSel()});return}
   if(act.pen)penAt=Date.now();
   if(act.shape)return; // a forma já endireitou: fica como está até levantar a caneta
@@ -868,10 +878,10 @@ function up(p,e){
     if(pn.sw){const dx=e.clientX-pn.x,fast=Math.abs(dx)/Math.max(1,Date.now()-pn.t)>.5;p.wrap.style.transition='transform .18s';p.wrap.style.transform='';setTimeout(()=>{p.wrap.style.transition=''},200);
       if(!pn.nos&&e.type==='pointerup'&&(Math.abs(dx)>90||(fast&&Math.abs(dx)>30)))turn(dx<0?1:-1);return}
     if(pn.tap&&e.type==='pointerup'&&Math.hypot(e.clientX-pn.x0,e.clientY-pn.y0)<10){const [x,y]=pos(p,e);textAt(p,x,y)}return}
-  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.hold);if(a.pen)penAt=Date.now();
+  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.hold);clearTimeout(a.et);p.wrap.classList.remove('edge-l','edge-r');if(a.pen)penAt=Date.now();
   if(a.lasso){if(a.lasso==='draw'){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();finishLasso(p,a.path)}
     else if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
-  if(a.mode){if(a.changed){if(a.kind==='tx'&&a.it.lh)snapTx(p,a.it,a.it.y+a.it.lh);draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
+  if(a.mode){if(a.changed){if(a.kind==='tx'&&a.it.lh)snapTx(p,a.it,a.it.y+a.it.lh);draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta();if(a.kind==='tx')movedTo(fitTx(p,a.it))}return}
   if(a.s){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();
     const gone=a.s.t!=='h'&&!a.shape?scribbled(p,a.s):null;
     if(gone){p.strokes=p.strokes.filter(x=>!gone.has(x));draw(p);a.changed=true;toast('Apagado ao riscar por cima.',4500,{label:'Anular',fn:()=>hist(undo,redo)})}
@@ -944,6 +954,20 @@ function finishLasso(p,path){if(path.length<8){clearLasso();return}
   clearSel();lsel={p,s,im,tx,box:null};calcBox();draw(p);placeSel()}
 function lassoGrab(p){const before=snap(p),m=[];p.strokes=p.strokes.map(s=>{if(!lsel.s.has(s))return s;const c={t:s.t,c:s.c,w:s.w,pts:s.pts.slice()};m.push(c);return c});lsel.s=new Set(m);return before}
 function shiftSel(dx,dy){lsel.s.forEach(st=>{const P=st.pts;for(let i=0;i<P.length;i+=3){P[i]+=dx;P[i+1]+=dy}});lsel.im.forEach(i=>{i.x+=dx;i.y+=dy});lsel.tx.forEach(t=>{t.x+=dx;t.y+=dy});const b=lsel.box;b.x+=dx;b.y+=dy}
+// a arrastar com Mover ou com o Laço: parado junto à borda lateral meio segundo, passa para a folha ao lado
+// (para lá da última folha acrescenta uma nova); depois de mudar, só volta a mudar quando sair da borda
+function edgeCheck(p,a,x){const d=x>PW-15?1:x<15&&pages.indexOf(p)>0?-1:0;
+  if(a.lock){if(!d)a.lock=false;return}if(d===(a.ed||0))return;
+  clearTimeout(a.et);a.ed=d;p.wrap.classList.remove('edge-l','edge-r');
+  if(d){p.wrap.classList.add(d>0?'edge-r':'edge-l');a.et=setTimeout(()=>{if(act===a&&a.ed===d)crossPage(a,d)},500)}}
+function crossPage(a,d){const p=a.p,j=pages.indexOf(p)+d,q=pages[j]||newPage();p.wrap.classList.remove('edge-l','edge-r');
+  if(a.mode){const k=a.kind==='img'?'items':'texts';p[k]=p[k].filter(x=>x!==a.it);q[k].push(a.it)}
+  else{const L=lsel;p.strokes=p.strokes.filter(s=>!L.s.has(s));p.items=p.items.filter(i=>!L.im.includes(i));p.texts=p.texts.filter(t=>!L.tx.includes(t));
+    q.strokes.push(...L.s);q.items.push(...L.im);q.texts.push(...L.tx);L.p=q}
+  const keepL=lsel;showPage(j,d);
+  if(a.mode)sel=a.kind==='img'?{p:q,it:a.it}:{p:q,tx:a.it};else lsel=keepL;
+  undo=[];redo=[];a.p=q;a.before=snap(q);a.ed=0;a.lock=true;q.cv.setPointerCapture(a.id);
+  draw(p);draw(q);placeSel();tools();savePage(p);savePage(q);saveMeta();toast('Passou para a folha '+(j+1)+'.')}
 function lassoAction(e){const p=lsel.p;
   if(e.target.closest('.ldel')){const before=snap(p);p.strokes=p.strokes.filter(s=>!lsel.s.has(s));p.items=p.items.filter(i=>!lsel.im.includes(i));p.texts=p.texts.filter(t=>!lsel.tx.includes(t));lsel=null;placeSel();draw(p);pushUndo(p,before);savePage(p);saveMeta();return}
   if(e.target.closest('.ldup')){const before=snap(p),o=30;
@@ -1307,7 +1331,7 @@ async function openNb(nb,keepTool){if(!keepTool)tool='hand';pages.forEach(p=>io.
   $('#title').textContent=nb.title||'Sem nome';$('#paper').value=cur.paper;$('#psize').value=cur.size;tools();stat('A abrir…');lastW=pageW();
   let docs=[];try{docs=await S.query('nb',nb.id)}catch(e){toast('Não foi possível abrir as folhas.')}
   if(cur!==nb)return;const n=Math.max(+nb.pages||1,...docs.map(d=>(+d.n||0)+1));
-  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);migrateTx();let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
+  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);migrateTx();for(let i=0;i<pages.length;i++)for(const t of pages[i].texts.slice())fitTx(pages[i],t);let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
 async function createNb(v){const id=rid(),n={id,kind:'nb',title:v.title||'Sem nome',paper:v.paper,size:v.size||'a4',cover:v.cover,pat:v.pat||'liso',logo:!!v.logo,folder:v.folder||'',pages:1,tags:v.tags||[],created:Date.now(),updated:Date.now()};
   const m=Object.assign({},n);delete m.id;try{await S.set('nb_'+id,m)}catch(err){fail(err);return null}nbs.unshift(n);return n}
 function saveFd(f){const m=Object.assign({},f);delete m.id;write('fd_'+f.id,()=>m)}
