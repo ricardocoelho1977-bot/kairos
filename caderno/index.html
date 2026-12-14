@@ -318,7 +318,7 @@ const ptFs=pt=>Math.round(pt*1.68*sf()),fsPt=fs=>{const v=fs/(1.68*sf());return 
 let txB=false,txBg='',txPt=12,hlLast='#fff3a3',fmt=null;
 let penT='p',erM='s',penAt=0;try{penT=PTYPES[localStorage.getItem('caderno-caneta')]?localStorage.getItem('caderno-caneta'):'p';erM=localStorage.getItem('caderno-borracha')==='a'?'a':'s'}catch(e){}
 // no PC (rato) entra com a mão; no tablet e no telefone entra com a caneta
-let tool=matchMedia('(hover:hover) and (pointer:fine)').matches?'hand':'pen',col={pen:PENS[0],hl:HLS[0],text:PENS[0]},szi={pen:1,hl:1,eraser:1},finger=false;
+let tool='hand',col={pen:PENS[0],hl:HLS[0],text:PENS[0]},szi={pen:1,hl:1,eraser:1},finger=false;
 const TH={},CB={};
 /* caixas de verificação no texto: ☐ por marcar, ☑ marcada (desenhadas como quadrado; marcada fica laranja) */
 const BOXES='☐☑',setT=tx=>tx.t=tx.r.map(x=>x.t).join('');
@@ -517,7 +517,7 @@ async function remoteChanged(ch){
   const d=await rq(ost('docs').get('nb_'+cur.id));
   if(!d){$('#back').click();toast('Este caderno foi apagado noutro aparelho.');return}
   const nb=Object.assign({},d,{id:cur.id}),i=nbs.findIndex(x=>x.id===cur.id);if(i>=0)nbs[i]=nb;
-  openNb(nb)}
+  openNb(nb,true)}
 function syncText(){
   if(SY.state!=='on')return '☁ Ligar ao Google Drive';
   const n=SY.upq.length;
@@ -1302,7 +1302,8 @@ async function loadLib(){shelf('A carregar cadernos…');const t=setTimeout(()=>
     fds=f.map(x=>Object.assign({},x,{id:x.id.replace(/^fd_/,''),name:String(x.name||'Pasta').slice(0,60)}));
     if(curFd&&!fdById(curFd))curFd='';clearTimeout(t);shelf()}
   catch(e){clearTimeout(t);shelf('Não foi possível abrir os cadernos.')}}
-async function openNb(nb){pages.forEach(p=>io.unobserve(p.wrap));Z=1;$('#zoomL').textContent='100%';pagesEl.scrollLeft=0;cI=0;cur=nb;if(!PAPERS[cur.paper])cur.paper='lines';if(!SIZESP[cur.size])cur.size='a4';undo=[];redo=[];pages=[];sel=null;lsel=null;editing=null;pagesEl.innerHTML='';$('#lib').hidden=true;$('#view').hidden=false;scrollTo(0,0);
+// ao abrir um caderno começa sempre na Mão (não escreve, não mexe, não apaga); ao recarregar por sincronização fica a ferramenta que estava
+async function openNb(nb,keepTool){if(!keepTool)tool='hand';pages.forEach(p=>io.unobserve(p.wrap));Z=1;$('#zoomL').textContent='100%';pagesEl.scrollLeft=0;cI=0;cur=nb;if(!PAPERS[cur.paper])cur.paper='lines';if(!SIZESP[cur.size])cur.size='a4';undo=[];redo=[];pages=[];sel=null;lsel=null;editing=null;pagesEl.innerHTML='';$('#lib').hidden=true;$('#view').hidden=false;scrollTo(0,0);
   $('#title').textContent=nb.title||'Sem nome';$('#paper').value=cur.paper;$('#psize').value=cur.size;tools();stat('A abrir…');lastW=pageW();
   let docs=[];try{docs=await S.query('nb',nb.id)}catch(e){toast('Não foi possível abrir as folhas.')}
   if(cur!==nb)return;const n=Math.max(+nb.pages||1,...docs.map(d=>(+d.n||0)+1));
