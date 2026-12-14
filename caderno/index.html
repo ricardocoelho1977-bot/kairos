@@ -629,6 +629,8 @@ function render(ctx,k,p,ui){p.num=pages.indexOf(p)+1;paper(ctx,k,p.bg?'blank':cu
       for(const g of l){if(g.k){boxAt(ctx,tx.x+g.x,gy(g),g,cb);continue}ctx.font=txFont(g.s,g.b);ctx.fillStyle=g.c;ctx.fillText(g.t,tx.x+g.x,gy(g))}y+=H}
     if(ui&&sel&&sel.tx===tx)selBox(ctx,tx.x,tx.y,tx.w,TH[tx.id])}
   for(const s of p.strokes)stroke(ctx,s);
+  // só no ecrã: o que está sobreposto fica marcado a vermelho
+  if(ui){ctx.strokeStyle='#d6342c';ctx.lineWidth=3;ctx.setLineDash([8,6]);for(const b of overlaps(p)){const r=b.r;ctx.strokeRect(r.x-4,r.y-4,r.w+8,r.h+8)}ctx.setLineDash([])}
   if(ui&&lsel&&lsel.p===p&&lsel.box){const b=lsel.box;ctx.fillStyle='#e8741c14';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#e8741c';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([])}}
 // A− / A+: cada parte do texto passa ao tamanho seguinte da lista (o título continua maior que o resto)
 function stepTx(p,tx,d){const before=snap(p),st=fs=>ptFs(TPT[Math.max(0,Math.min(TPT.length-1,TPT.indexOf(fsPt(fs))+d))]);
@@ -665,7 +667,7 @@ const io={observe(){},unobserve(){}};let cI=0;
 function showPage(i,dir){if(!pages.length)return;i=Math.max(0,Math.min(pages.length-1,i));const changed=i!==cI;if(changed){finishEdit();clearSel();clearLasso()}cI=i;
   pages.forEach((p,j)=>{p.wrap.hidden=j!==i;p.wrap.style.transform='';const v=Math.abs(j-i)<=1;if(v!==p.vis){p.vis=v;sizePage(p,pageW())}else if(v&&p.num!==j+1)draw(p)});
   const w=pages[i].wrap;if(changed&&dir){w.classList.remove('turn-n','turn-p');void w.offsetWidth;w.classList.add(dir>0?'turn-n':'turn-p')}
-  pagesEl.scrollTop=0;pagesEl.scrollLeft=0;navUpd();try{localStorage.setItem('caderno-pg-'+cur.id,String(i))}catch(e){}}
+  pagesEl.scrollTop=0;pagesEl.scrollLeft=0;navUpd();try{localStorage.setItem('caderno-pg-'+cur.id,String(i))}catch(e){}warnOverlap(pages[i])}
 function navUpd(){$('#pgInd').textContent='Folha '+(cI+1)+' de '+pages.length;const mk=!!(pages[cI]&&pages[cI].mk);$('#markP').setAttribute('aria-pressed',mk);$('#markP').textContent=mk?'★ Marcada':'☆ Marcar';$('#prevP').disabled=cI<=0;$('#nextP').disabled=cI>=pages.length-1}
 const turn=d=>{if(cI+d>=0&&cI+d<pages.length)showPage(cI+d,d)};
 $('#prevP').onclick=()=>turn(-1);$('#nextP').onclick=()=>turn(1);
@@ -700,7 +702,7 @@ function delPage(p){if(pages.length<2){toast('O caderno precisa de pelo menos um
     for(let j=i;j<pages.length;j++)savePage(pages[j]);if(T[lastId]){clearTimeout(T[lastId].t);delete T[lastId]}write(lastId,()=>null);saveMeta()};
   if(empty){go();return}
   dialog(`<h2>Apagar a folha ${pages.indexOf(p)+1}?</h2><p>A escrita, os textos e as fotos desta folha desaparecem do caderno. Os originais no Google Drive ficam lá.</p><div class="acts"><button type="button" class="ghost" data-x>Cancelar</button><button class="ghost danger">Apagar folha</button></div>`,(f,close)=>{f.onsubmit=e=>{e.preventDefault();close();go()}})}
-function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,au:p.au,mk:p.mk?1:0,bg:p.bg}))}
+function savePage(p){const id=cur.id,n=p.n;later('pg_'+id+'_'+n,()=>({kind:'pg',nb:id,n,s:enc(p.strokes),im:p.items.map(i=>Object.assign({},i,{d:i.d||DRV[i.id]||null})),tx:p.texts,au:p.au,mk:p.mk?1:0,bg:p.bg}));clearTimeout(p.owT);p.owT=setTimeout(()=>warnOverlap(p),900)}
 function saveMeta(){cur.pages=pages.length;cur.updated=Date.now();const m=Object.assign({},cur);delete m.id;later('nb_'+cur.id,()=>m,900)}
 function visiblePage(){return pages[cI]||pages[pages.length-1]}
 const snap=p=>({s:p.strokes.slice(),im:p.items.map(i=>Object.assign({},i)),tx:p.texts.map(t=>Object.assign({},t))});
@@ -1354,7 +1356,29 @@ async function openNb(nb,keepTool){if(!keepTool)tool='hand';pages.forEach(p=>io.
   $('#title').textContent=nb.title||'Sem nome';$('#paper').value=cur.paper;$('#psize').value=cur.size;tools();stat('A abrir…');lastW=pageW();
   let docs=[];try{docs=await S.query('nb',nb.id)}catch(e){toast('Não foi possível abrir as folhas.')}
   if(cur!==nb)return;const n=Math.max(+nb.pages||1,...docs.map(d=>(+d.n||0)+1));
-  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);migrateTx();for(let i=0;i<pages.length;i++)for(const t of pages[i].texts.slice())fitTx(pages[i],t);let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado')}
+  for(let i=0;i<n;i++)addPage(docs.find(x=>+x.n===i)||null);migrateTx();for(let i=0;i<pages.length;i++)for(const t of pages[i].texts.slice())fitTx(pages[i],t);let st=0;try{st=+localStorage.getItem('caderno-pg-'+nb.id)||0}catch(e){}cI=-1;showPage(st);stat('Guardado');
+  const ov=pages.filter(q=>overlaps(q).length);if(ov.length>1||ov.length&&ov[0]!==pages[cI]){const f=ov.map(q=>pages.indexOf(q)+1);
+    toast('Há coisas sobrepostas '+(f.length>1?'nas folhas '+f.join(', '):'na folha '+f[0])+' (marcadas a vermelho).',12000,{label:f.length>1?'Corrigir todas':'Corrigir',fn:()=>ov.forEach(fixOverlap)})}}
+// coisas sobrepostas: textos e imagens por cima uns dos outros. Retângulo de cada um (num texto, só onde há letras)
+function txRect(t){const L=wrapTx(mctx,t);let w=0,h=0;for(const l of L){const g=l[l.length-1];if(g)w=Math.max(w,g.x+g.w);h+=lineH(t,l)}
+  const y=t.lh&&L[0]?t.y+t.lh*.96-BASE*L[0].s*1.05:t.y;return{x:t.x,y,w:Math.max(w,10),h:Math.max(10,h-(y-t.y))}}
+const boxesOf=p=>[...p.texts.filter(t=>t.t.trim()).map(o=>({o,r:txRect(o)})),...p.items.map(o=>({o,r:{x:o.x,y:o.y,w:o.w,h:o.h}}))];
+const hits=(a,b)=>a.x<b.x+b.w-4&&b.x<a.x+a.w-4&&a.y<b.y+b.h-4&&b.y<a.y+a.h-4;
+function overlaps(p){const B=boxesOf(p),out=new Set();for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++)if(hits(B[i].r,B[j].r)){out.add(B[i]);out.add(B[j])}return[...out]}
+// aviso (uma vez por cada nova sobreposição) com o botão Corrigir
+const OVW=new WeakMap();
+function warnOverlap(p){if(!p||p!==pages[cI]||editing||act)return;const o=overlaps(p),sig=o.map(b=>b.o.id).sort().join();
+  if(sig===(OVW.get(p)||''))return;OVW.set(p,sig);if(o.length)toast('Há coisas sobrepostas nesta folha (marcadas a vermelho).',12000,{label:'Corrigir',fn:()=>fixOverlap(p)})}
+// corrigir: de cima para baixo, o que fica por cima de outra coisa desce para logo abaixo dela (o texto assenta na linha);
+// o que deixa de caber passa para a folha seguinte (o texto continua lá; a imagem vai para o cimo de uma folha livre)
+function fixOverlap(p){if(!pages.includes(p))return;finishEdit();const before=snap(p),mm=mmU(),R=rule(p),done=[];let far=false;
+  for(const b of boxesOf(p).sort((a,c)=>a.r.y-c.r.y||a.r.x-c.r.x)){const over=done.filter(d=>hits(d.r,b.r));
+    if(over.length){const dy=Math.max(...over.map(d=>d.r.y+d.r.h))+2*mm-b.r.y,o=b.o;o.y+=dy;
+      if(o.t!==undefined){if(o.lh&&R)o.y=R.start+Math.ceil((o.y+o.lh-R.start)/R.step-1e-6)*R.step-o.lh;if(fitTx(p,o))far=true;if(!p.texts.includes(o))continue;b.r=txRect(o)}
+      else{b.r={x:o.x,y:o.y,w:o.w,h:o.h};if(o.y+o.h>txLim()&&o.h<txLim()-30*mm){const q=nextFree(p);p.items=p.items.filter(x=>x!==o);o.y=15*mm;q.items.push(o);draw(q);savePage(q);far=true;continue}}}
+    done.push(b)}
+  draw(p);if(far){undo=[];redo=[];tools()}else pushUndo(p,before);savePage(p);saveMeta();OVW.set(p,'');
+  toast(far?'Corrigido: parte passou para a folha seguinte.':'Corrigido: nada fica sobreposto nesta folha.')}
 async function createNb(v){const id=rid(),n={id,kind:'nb',title:v.title||'Sem nome',paper:v.paper,size:v.size||'a4',cover:v.cover,pat:v.pat||'liso',logo:!!v.logo,folder:v.folder||'',pages:1,tags:v.tags||[],created:Date.now(),updated:Date.now()};
   const m=Object.assign({},n);delete m.id;try{await S.set('nb_'+id,m)}catch(err){fail(err);return null}nbs.unshift(n);return n}
 function saveFd(f){const m=Object.assign({},f);delete m.id;write('fd_'+f.id,()=>m)}
