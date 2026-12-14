@@ -329,7 +329,10 @@ function boxAt(ctx,x,y,g,cb){const s=g.s*.74,bx=x+g.s*.04,by=y+g.s*.14,on=g.t===
   if(on){ctx.beginPath();ctx.moveTo(bx+s*.22,by+s*.52);ctx.lineTo(bx+s*.42,by+s*.72);ctx.lineTo(bx+s*.78,by+s*.3);ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,g.s*.11);ctx.lineCap=ctx.lineJoin='round';ctx.stroke()}}
 let undo=[],redo=[],act=null,pan=null;
 const DRV={},IMG={};
-const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d');
+const ov=document.createElement('canvas');ov.className='ov';const oc=ov.getContext('2d',{alpha:false,desynchronized:true});
+// camada do traço em direto: opaca, com uma cópia da folha por baixo (transparente aparecia preta em alguns tablets Android)
+function ovBase(p){oc.setTransform(1,0,0,1,0,0);oc.drawImage(p.cv,0,0);oc.setTransform(p.k,0,0,p.k,0,0)}
+function ovOn(p){ov.width=p.cv.width;ov.height=p.cv.height;ov.style.width=p.cv.style.width;ov.style.height=p.cv.style.height;ovBase(p);p.wrap.appendChild(ov)}
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_.:~@+-]{1,200}$/.test(v);
 const okUrl=v=>typeof v==='string'&&/^https:\/\//.test(v)?v:'';
@@ -862,7 +865,7 @@ function down(p,e){
     if(lsel&&lsel.p===p&&inBox(lsel.box,x,y)){e.preventDefault();p.cv.setPointerCapture(e.pointerId);act={p,id:e.pointerId,lasso:'move',lx:x,ly:y,before:lassoGrab(p),changed:false};return}
     if(e.pointerType==='touch'&&!finger){clearLasso();startPan(p,e);return}
     if(e.button>0)return;e.preventDefault();clearLasso();p.cv.setPointerCapture(e.pointerId);act={p,id:e.pointerId,lasso:'draw',path:[x,y]};
-    p.wrap.appendChild(ov);ov.width=p.cv.width;ov.height=p.cv.height;ov.style.width=p.cv.style.width;ov.style.height=p.cv.style.height;return}
+    ovOn(p);return}
   if(tool==='sel'){const [x,y]=pos(p,e),bx=hitBox(p,x,y);if(bx){e.preventDefault();clearSel();toggleBox(p,bx);return}const h=hitItem(p,x,y);
     if(h){e.preventDefault();p.cv.setPointerCapture(e.pointerId);const o=h.it||h.tx,prev=sel&&sel.p;sel=h.it?{p,it:o}:{p,tx:o};if(prev&&prev!==p)draw(prev);act={p,id:e.pointerId,mode:h.size?'size':'move',it:o,kind:h.it?'img':'tx',ox:x-o.x,oy:y-o.y,ar:h.it?o.h/o.w:0,before:snap(p),changed:false};draw(p);placeSel();tools();return}
     clearSel()}
@@ -871,7 +874,7 @@ function down(p,e){
   if(tool==='sel'||e.button>0)return;e.preventDefault();p.cv.setPointerCapture(e.pointerId);const [x,y]=pos(p,e);
   act={p,id:e.pointerId,before:snap(p),changed:false,pen:e.pointerType==='pen',hx:x,hy:y};
   if(tool==='eraser'){erase(p,x,y)}else{act.s={t:tool==='hl'?'h':penT,c:col[tool],w:+(SIZES[tool][szi[tool]]*sf()).toFixed(1),pts:[x,y,pr(e)]};
-    p.wrap.appendChild(ov);ov.width=p.cv.width;ov.height=p.cv.height;ov.style.width=p.cv.style.width;ov.style.height=p.cv.style.height;live()}}
+    ovOn(p);live()}}
 let draft=0;
 function move(p,e){
   if(e.pointerType==='touch'&&TP.has(e.pointerId)){const t0=TP.get(e.pointerId);t0.x=e.clientX;t0.y=e.clientY;
@@ -898,7 +901,7 @@ function move(p,e){
   const [hx,hy]=pos(p,e);if(Math.hypot(hx-act.hx,hy-act.hy)>4/Z){act.hx=hx;act.hy=hy;clearTimeout(act.hold);const a=act;act.hold=setTimeout(()=>shapeNow(a),550)}
   live()}
 function shapeNow(a){if(act!==a||!a.s||a.shape)return;const pts=recognize(a.s.pts,a.s.w);if(!pts)return;a.s.pts=pts;a.shape=true;a.pred=null;if(navigator.vibrate)navigator.vibrate(12);live()}
-let raf=0;function live(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!act||!act.s)return;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(act.p.k,0,0,act.p.k,0,0);stroke(oc,act.pred&&act.pred.length?Object.assign({},act.s,{pts:act.s.pts.concat(act.pred)}):act.s)})}
+let raf=0;function live(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!act||!act.s)return;ovBase(act.p);stroke(oc,act.pred&&act.pred.length?Object.assign({},act.s,{pts:act.s.pts.concat(act.pred)}):act.s)})}
 function startPan(p,e){pan={id:e.pointerId,y:e.clientY,x:e.clientX,x0:e.clientX,y0:e.clientY,top:pagesEl.scrollTop,left:pagesEl.scrollLeft,tap:tool==='text',sw:false,t:Date.now()};p.cv.setPointerCapture(e.pointerId)}
 function up(p,e){
   if(e.pointerType==='touch'){TP.delete(e.pointerId);
@@ -908,10 +911,10 @@ function up(p,e){
       if(!pn.nos&&e.type==='pointerup'&&(Math.abs(dx)>90||(fast&&Math.abs(dx)>30)))turn(dx<0?1:-1);return}
     if(pn.tap&&e.type==='pointerup'&&Math.hypot(e.clientX-pn.x0,e.clientY-pn.y0)<10){const [x,y]=pos(p,e);textAt(p,x,y)}return}
   if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.hold);clearTimeout(a.et);p.wrap.classList.remove('edge-l','edge-r');if(a.pen)penAt=Date.now();
-  if(a.lasso){if(a.lasso==='draw'){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();finishLasso(p,a.path)}
+  if(a.lasso){if(a.lasso==='draw'){ov.remove();finishLasso(p,a.path)}
     else if(a.changed){draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta()}return}
   if(a.mode){if(a.changed){if(a.kind==='tx'&&a.it.lh)snapTx(p,a.it,a.it.y+a.it.lh);draw(p);placeSel();pushUndo(p,a.before);savePage(p);saveMeta();if(a.kind==='tx')movedTo(fitTx(p,a.it,true))}return}
-  if(a.s){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);ov.remove();
+  if(a.s){ov.remove();
     const gone=a.s.t!=='h'&&!a.shape?scribbled(p,a.s):null;
     if(gone){p.strokes=p.strokes.filter(x=>!gone.has(x));draw(p);a.changed=true;toast('Apagado ao riscar por cima.',4500,{label:'Anular',fn:()=>hist(undo,redo)})}
     else{p.strokes.push(a.s);p.ctx.setTransform(p.k,0,0,p.k,0,0);stroke(p.ctx,a.s);a.changed=true}}
@@ -971,7 +974,7 @@ function scribbled(p,s){const P=dense(s.pts,6),pts=[];for(let i=0;i<P.length;i+=
 function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){const xi=P[i],yi=P[i+1],xj=P[j],yj=P[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 const inBox=(b,x,y)=>b&&x>=b.x-12&&x<=b.x+b.w+12&&y>=b.y-12&&y<=b.y+b.h+12;
 function clearLasso(){if(lsel){const lp=lsel.p;lsel=null;draw(lp);placeSel()}}
-function lassoLive(a){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(act!==a)return;const P=a.path;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(a.p.k,0,0,a.p.k,0,0);
+function lassoLive(a){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(act!==a)return;const P=a.path;ovBase(a.p);
   oc.beginPath();oc.moveTo(P[0],P[1]);for(let i=2;i<P.length;i+=2)oc.lineTo(P[i],P[i+1]);oc.closePath();oc.fillStyle='#e8741c14';oc.fill();oc.strokeStyle='#e8741c';oc.lineWidth=2.5;oc.setLineDash([10,8]);oc.stroke();oc.setLineDash([])})}
 function calcBox(){let a=1e9,b=1e9,c=-1e9,d=-1e9;const add=(x,y,r=0)=>{a=Math.min(a,x-r);b=Math.min(b,y-r);c=Math.max(c,x+r);d=Math.max(d,y+r)};
   lsel.s.forEach(st=>{for(let i=0;i<st.pts.length;i+=3)add(st.pts[i],st.pts[i+1],st.w)});lsel.im.forEach(i=>{add(i.x,i.y);add(i.x+i.w,i.y+i.h)});lsel.tx.forEach(t=>{add(t.x,t.y);add(t.x+t.w,t.y+txH(t))});
