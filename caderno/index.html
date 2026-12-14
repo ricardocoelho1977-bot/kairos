@@ -123,6 +123,9 @@ header.top .logo{width:40px;height:40px;border-radius:9px;flex:none}
 .sz{width:40px;height:40px;border:2px solid transparent;background:none;border-radius:8px;display:inline-grid;place-items:center;color:var(--ink)}
 .sz i{display:block;border-radius:50%;background:currentColor}
 .sz.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* Guardar: laranja enquanto grava, verde quando acaba */
+#save{transition:background-color .2s,color .2s}#save.busy{background:var(--accent);color:var(--accent-ink)}#save.ok{background:#1c8a4a;color:#fff}
+@media(prefers-reduced-motion:reduce){#save{transition:none}}
 select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px solid var(--line-2);padding:0 12px;font-size:15px}
 .stat{font-size:13px;color:var(--muted);padding:0 8px;white-space:nowrap}
 .pages{flex:1;min-height:0;display:flex;overflow:auto;padding:12px;width:100%;overscroll-behavior:contain}
@@ -952,10 +955,13 @@ function hist(from,to){finishEdit();lsel=null;const h=from.pop();if(!h)return;co
   if(sel&&sel.p===p)sel=null;placeSel();draw(p);savePage(p);saveMeta();tools()}
 $('#undo').onclick=()=>hist(undo,redo);$('#redo').onclick=()=>hist(redo,undo);
 // Guardar já: grava no aparelho o que está por guardar e manda sincronizar
-async function saveNow(){finishEdit();flush();stat('A guardar…');
+// o botão muda de cor e de texto enquanto grava (pelo menos meio segundo, para se ver) e fica verde quando acaba
+let saveT=0;const saveBtn=(k,t)=>{const b=$('#save');clearTimeout(saveT);b.classList.remove('busy','ok');if(k)b.classList.add(k);b.setAttribute('aria-busy',k==='busy');b.querySelector('span').textContent=t||'Guardar'};
+async function saveNow(){if($('#save').classList.contains('busy'))return;finishEdit();flush();stat('A guardar…');saveBtn('busy','A guardar…');const t0=Date.now();
   for(let i=0;i<100&&(busyN||Object.keys(T).length);i++)await new Promise(r=>setTimeout(r,100));
-  if(busyN||Object.keys(T).length){toast('Ainda a guardar… tenta outra vez daqui a pouco.');return}
-  stat('Guardado');if(SY.state==='on')syncSoon(100);toast(SY.state!=='on'?'Guardado neste aparelho.':navigator.onLine?'Guardado. A enviar para o Google Drive…':'Guardado neste aparelho. Vai para o Drive quando houver rede.')}
+  if(Date.now()-t0<500)await new Promise(r=>setTimeout(r,500-(Date.now()-t0)));
+  if(busyN||Object.keys(T).length){saveBtn();toast('Ainda a guardar… tenta outra vez daqui a pouco.');return}
+  saveBtn('ok','Guardado');saveT=setTimeout(()=>saveBtn(),1500);stat('Guardado');if(SY.state==='on')syncSoon(100);toast(SY.state!=='on'?'Guardado neste aparelho.':navigator.onLine?'Guardado. A enviar para o Google Drive…':'Guardado neste aparelho. Vai para o Drive quando houver rede.')}
 $('#save').onclick=saveNow;
 addEventListener('keydown',e=>{if(cur&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow();return}
   if(editing||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
