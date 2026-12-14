@@ -169,6 +169,7 @@ select.tb{appearance:none;background:var(--sunk);color:var(--ink);border:1px sol
 @media(prefers-reduced-motion:reduce){.turn-n,.turn-p{animation:none}}
 .zl{min-width:56px;font-variant-numeric:tabular-nums}
 .page.edge-r::after,.page.edge-l::after{content:'';position:absolute;top:0;bottom:0;width:10px;background:var(--accent);opacity:.75;pointer-events:none}.page.edge-r::after{right:0}.page.edge-l::after{left:0}
+.lupa{position:fixed;z-index:30;width:150px;height:150px;border-radius:50%;border:3px solid var(--accent);box-shadow:0 6px 18px #0006;pointer-events:none;background:#fff}
 .page{position:relative;box-shadow:0 10px 24px -14px #0009,0 0 0 1px var(--line);background:#fff;line-height:0}
 .page canvas{display:block;touch-action:none}
 .pages.hand canvas{cursor:grab}.pages.hand canvas:active{cursor:grabbing}
@@ -695,7 +696,7 @@ function addPage(d,at){const n=at==null?pages.length:at,wrap=document.createElem
   const p={n,strokes:d?dec(d.s):[],items:d?sanIm(d.im):[],texts:d?sanTx(d.tx):[],au:d?sanAu(d.au):[],mk:!!(d&&d.mk),bg:d?sanBg(d.bg):null,wrap,cv,ctx:cv.getContext('2d'),k:1,vis:false,lab};pages.splice(n,0,p);if(at!=null)renumber();else lab.firstChild.textContent='Folha '+(n+1);io.observe(wrap);
   lab.querySelector('[data-ins]').onclick=()=>insertAfter(p);lab.querySelector('[data-delp]').onclick=()=>delPage(p);
   p.items.forEach(i=>{if(i.d)DRV[i.id]=i.d});
-  cv.addEventListener('pointerdown',e=>down(p,e));cv.addEventListener('pointermove',e=>move(p,e));cv.addEventListener('pointerup',e=>up(p,e));cv.addEventListener('pointercancel',e=>up(p,e));
+  cv.addEventListener('pointerdown',e=>{down(p,e);lupa(p,e)});cv.addEventListener('pointermove',e=>{move(p,e);lupa(p,e)});cv.addEventListener('pointerup',e=>{up(p,e);lupa()});cv.addEventListener('pointercancel',e=>{up(p,e);lupa()});
   auUI(p);sizePage(p,pageW());return p}
 let lastW=0;const ro=new ResizeObserver(()=>{if(!cur)return;const w=pageW();if(Math.abs(w-lastW)<2)return;lastW=w;pages.forEach(p=>sizePage(p,w));placeSel()});ro.observe(pagesEl);
 function newPage(){const p=addPage(null);savePage(p);saveMeta();return p}
@@ -938,7 +939,16 @@ function erase(p,x,y){const r=SIZES.eraser[szi.eraser]*sf();let hit=false;const 
 // borracha no texto escrito à máquina: enquanto passa, as palavras ficam escondidas (o texto não se mexe);
 // ao levantar a caneta saem de vez (dropHid). O texto que fica vazio desaparece
 const HID='#00000000';
-function eraseTx(p,x,y,r){let hit=false;r*=.6;
+// lupa da borracha: enquanto se apaga, mostra por cima do ponto a zona ampliada (2×) e o círculo da borracha
+const LU=document.createElement('canvas'),LUS=150;LU.className='lupa';LU.width=LU.height=LUS*2;const luc=LU.getContext('2d');let luRaf=0;
+function lupa(p,e){if(!p||tool!=='eraser'||!act||act.p!==p||e.pointerId!==act.id){cancelAnimationFrame(luRaf);luRaf=0;LU.remove();return}
+  const cx=e.clientX,cy=e.clientY;if(luRaf)return;luRaf=requestAnimationFrame(()=>{luRaf=0;if(!act||act.p!==p)return;
+    const r=p.cv.getBoundingClientRect(),k=p.cv.width/r.width,h=LUS/4*k,sx=(cx-r.left)*k,sy=(cy-r.top)*k,rr=SIZES.eraser[szi.eraser]*sf()*r.width/PW*2*2;
+    luc.setTransform(1,0,0,1,0,0);luc.fillStyle='#e9ecef';luc.fillRect(0,0,LU.width,LU.height);luc.drawImage(p.cv,sx-h,sy-h,2*h,2*h,0,0,LU.width,LU.height);
+    luc.strokeStyle='#e8741c';luc.lineWidth=4;luc.beginPath();luc.arc(LUS,LUS,rr,0,7);luc.stroke();
+    const top=cy-LUS-70<8;LU.style.left=Math.max(4,Math.min(innerWidth-LUS-4,cx-LUS/2))+'px';LU.style.top=(top?cy+70:cy-LUS-70)+'px';
+    if(!LU.isConnected)document.body.appendChild(LU)})}
+function eraseTx(p,x,y,r){let hit=false;
   p.texts=p.texts.map(t=>{if(x<t.x-r||x>t.x+t.w+r||y<t.y-r||y>t.y+txH(t)+r)return t;
     const cut=[];let ly=t.y;
     for(const l of wrapTx(mctx,t)){const H=lineH(t,l);
