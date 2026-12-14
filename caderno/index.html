@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caderno</title>
+<title>Stylos</title>
 <meta name="theme-color" content="#ffffff">
 <script>{let t="light";try{t=localStorage.getItem("app-tema")||t}catch(e){}document.documentElement.dataset.theme=t;if(t=="dark")document.querySelector("meta[name=theme-color]").content="#2b3440"}</script>
 <link rel="manifest" href="manifest.json">
@@ -365,11 +365,11 @@ const URLS={};
 async function assetURL(a){if(URLS[a])return URLS[a];const b=await getAsset(a);return b?(URLS[a]=URL.createObjectURL(b)):''}
 const driveLink=a=>a&&SY.amap[a]&&SY.amap[a].l||'';
 
-/* ---------- Google Drive: Aplicações/Caderno ---------- */
+/* ---------- Google Drive: Aplicações/Stylos (antes Aplicações/Caderno) ---------- */
 const GCLIENT='67327289741-75h2v712cbhdjgdudasm66o637ilgsa8.apps.googleusercontent.com';
 const GSCOPE='https://www.googleapis.com/auth/drive.file';
 const GAPI='https://www.googleapis.com/drive/v3/files',GUP='https://www.googleapis.com/upload/drive/v3/files',FOLDER='application/vnd.google-apps.folder';
-const TOKKEY='kairos-tok'; // a mesma autorização serve a Kairos e o Caderno
+const TOKKEY='kairos-tok'; // a mesma autorização serve a Kairos e o Stylos
 const SY={state:'off',busy:false,again:false,err:'',timer:null,tok:null,exp:0,client:null,gis:null,ids:null,idsOk:false,reload:false,
   dirty:new Map(),gen:0,known:{},knownFor:'',amap:{},meta:{},upq:[],delq:[]};
 const saveQ=()=>kvSet('q',{known:SY.known,knownFor:SY.knownFor,amap:SY.amap,meta:SY.meta,upq:SY.upq,delq:SY.delq});
@@ -388,7 +388,7 @@ function loadGis(){
   return SY.gis}
 function dropTok(){SY.tok=null;SY.exp=0;try{localStorage.removeItem(TOKKEY)}catch(e){}}
 function driveLogin(){
-  if(!navigator.onLine){toast('Sem rede. O Caderno envia tudo para o Drive quando houver internet.');return}
+  if(!navigator.onLine){toast('Sem rede. O Stylos envia tudo para o Drive quando houver internet.');return}
   if(!gisReady()){toast('A contactar a Google…');loadGis().then(()=>toast('Pronto. Toca outra vez para ligar ao Google Drive.')).catch(()=>toast('Não foi possível contactar a Google. Tenta mais tarde.'));return}
   if(!SY.client)SY.client=google.accounts.oauth2.initTokenClient({client_id:GCLIENT,scope:GSCOPE,
     callback:r=>{
@@ -433,14 +433,18 @@ async function gcreate(meta,blob,fields='id,version'){
   return gjson(GUP+'?uploadType=multipart&fields='+fields,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
     body:new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: '+(blob.type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+b+'--\r\n'])})}
 const gtrash=id=>gfetch(GAPI+'/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'}).catch(e=>{if(e.code!=='404'&&e.code!=='http')throw e});
-async function gfolder(name,parent){
-  const f=await gfind(`mimeType='${FOLDER}' and ${qs(parent)} in parents and name=${qs(name)}`);if(f.length)return f[0].id;
+const grename=(id,name)=>gfetch(GAPI+'/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+// procura a pasta; se só existir com o nome antigo, muda-lhe o nome; se não existir, cria-a
+async function gfolder(name,parent,old){
+  const find=n=>gfind(`mimeType='${FOLDER}' and ${qs(parent)} in parents and name=${qs(n)}`);
+  let f=await find(name);if(f.length)return f[0].id;
+  if(old&&(f=await find(old)).length){await grename(f[0].id,name);return f[0].id}
   return (await gjson(GAPI+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:FOLDER,parents:[parent]})})).id}
 async function pastas(){
   if(!SY.ids)SY.ids=await kvGet('drvIds');
   if(!SY.idsOk){
-    if(SY.ids&&SY.ids.cad){try{if((await gjson(GAPI+'/'+SY.ids.cad+'?fields=trashed')).trashed)SY.ids=null}catch(e){if(e.code!=='404')throw e;SY.ids=null}}
-    if(!SY.ids){const app=await gfolder('Aplicações','root'),cad=await gfolder('Caderno',app);
+    if(SY.ids&&SY.ids.cad){try{const f=await gjson(GAPI+'/'+SY.ids.cad+'?fields=trashed,name');if(f.trashed)SY.ids=null;else if(f.name!=='Stylos')await grename(SY.ids.cad,'Stylos')}catch(e){if(e.code!=='404')throw e;SY.ids=null}}
+    if(!SY.ids){const app=await gfolder('Aplicações','root'),cad=await gfolder('Stylos',app,'Caderno');
       SY.ids={cad,dados:await gfolder('Dados',cad),img:await gfolder('Imagens',cad),orig:await gfolder('Originais',cad),pdf:await gfolder('PDF exportados',cad)}}
     SY.idsOk=true;kvSet('drvIds',SY.ids)}
   return SY.ids}
@@ -1322,7 +1326,7 @@ function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   const path=fdPath(curFd);
   const up=path.length>1?path[path.length-2].id:'',here_=path[path.length-1];
   $('#libTop').innerHTML=(here_?`<button type="button" class="iconbtn" data-go="${esc(up)}" aria-label="Voltar">${IC.back}</button><button type="button" class="iconbtn" data-go="" aria-label="Início" title="Início">${IC.home}</button>`:'<img class="logo" src="icon-192.png" alt="" width="40" height="40">')
-    +`<h1>${here_?`<span class="crumb"><button type="button" data-go="">Início</button>${path.slice(0,-1).map(f=>`<i>›</i><button type="button" data-go="${esc(f.id)}">${esc(f.name)}</button>`).join('')}<i>›</i></span>${esc(here_.name)}`:'Caderno'}</h1>`
+    +`<h1${here_?'':' translate="no"'}>${here_?`<span class="crumb"><button type="button" data-go="">Início</button>${path.slice(0,-1).map(f=>`<i>›</i><button type="button" data-go="${esc(f.id)}">${esc(f.name)}</button>`).join('')}<i>›</i></span>${esc(here_.name)}`:'Stylos'}</h1>`
     +'<button type="button" class="sync" data-sync></button><button type="button" class="iconbtn" data-tema></button>'
     +(here_?`<button type="button" class="iconbtn" data-fdedit="${esc(here_.id)}" aria-label="Opções da pasta" title="Opções da pasta">${IC.edit}</button>`:'');
   syncUI();temaUI();
@@ -1433,7 +1437,7 @@ function confirmDel(nb){dialog(`<h2>Apagar “${esc(nb.title||'Sem nome')}”?</
 $('#newNb').onclick=()=>editNb(null);
 $('#newFd').onclick=()=>editFd(null);
 
-/* ---------- importar cópia (Caderno antigo) ---------- */
+/* ---------- importar cópia (Caderno antigo do claude.ai) ---------- */
 $('#impBak').onclick=()=>{$('#fBak').value='';$('#fBak').click()};
 $('#fBak').onchange=async e=>{const file=e.target.files[0];if(!file)return;shelf('A importar a cópia…');
   try{const j=JSON.parse(await file.text());if(!j||j.app!=='caderno-export'||!j.docs)throw 0;
@@ -1445,7 +1449,7 @@ $('#fBak').onchange=async e=>{const file=e.target.files[0];if(!file)return;shelf
     for(const [id,d] of Object.entries(j.docs)){if(!/^(nb|fd|pg)_/.test(id)||!d||typeof d!=='object')continue;if(await rq(ost('docs').get(id))!==undefined)continue;
       await S.set(id,d);if(id.startsWith('nb_'))n++}
     toast(n===1?'1 caderno importado.':n+' cadernos importados.');syncSoon(1500)}
-  catch(err){toast('Este ficheiro não é uma cópia do Caderno.')}
+  catch(err){toast('Este ficheiro não é uma cópia do Caderno antigo.')}
   loadLib()};
 
 /* ---------- start ---------- */
@@ -1454,8 +1458,8 @@ $('#fBak').onchange=async e=>{const file=e.target.files[0];if(!file)return;shelf
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
   await initSync();loadLib()})();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});
-  // o Caderno abre da cópia do aparelho; se entretanto chegou uma versão nova, oferece-a
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nova-versao')toast('Há uma versão nova do Caderno.',0,{label:'Atualizar',fn:()=>{if(editing)finishEdit();flush();setTimeout(()=>location.reload(),300)}})});
+  // o Stylos abre da cópia do aparelho; se entretanto chegou uma versão nova, oferece-a
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nova-versao')toast('Há uma versão nova do Stylos.',0,{label:'Atualizar',fn:()=>{if(editing)finishEdit();flush();setTimeout(()=>location.reload(),300)}})});
   // ao voltar à app (ficou aberta em segundo plano), vê se há versão nova; no máximo de 10 em 10 minutos
   let swVisto=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-swVisto>6e5){swVisto=Date.now();fetch(location.pathname,{cache:'no-cache'}).catch(()=>{});}});}
 }

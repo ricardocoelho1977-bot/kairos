@@ -1,6 +1,6 @@
-/* Caderno: guarda a app no aparelho para abrir sem rede.
+/* Stylos: guarda a app no aparelho para abrir sem rede.
    Abre sempre da cópia guardada e atualiza-a em segundo plano. */
-const CACHE = 'caderno-v11';
+const CACHE = 'caderno-v12';
 const APP = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'anteros.png'];
 // bibliotecas para exportar e importar PDF (guardadas para funcionarem sem rede)
 const LIBS = [

@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
-    if (url.pathname.startsWith(BASE + 'caderno/')) return; // o Caderno tem a sua própria cópia
+    if (url.pathname.startsWith(BASE + 'caderno/')) return; // o Stylos tem a sua própria cópia
     if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') return appShell(e, BASE + 'index.html');
     // ícones e manifesto: cópia guardada primeiro
     e.respondWith(caches.match(req).then(r => r || fetch(req)));

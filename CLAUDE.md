@@ -1,6 +1,6 @@
-# Regras para alterar a Kairos e o Caderno
+# Regras para alterar a Kairos e o Stylos
 
-Este repositório tem duas apps do Ricardo: a Kairos (`index.html`) e o Caderno (`caderno/index.html`). Responde sempre em português de Portugal.
+Este repositório tem duas apps do Ricardo: a Kairos (`index.html`) e o Stylos, antes chamado Caderno (`caderno/index.html`; a pasta e os nomes internos `caderno` ficam iguais para não perder os dados nem a app instalada). Responde sempre em português de Portugal.
 
 Antes de publicar qualquer alteração (commit e push), faz sempre estes passos, sem esperar que o Ricardo peça:
 
