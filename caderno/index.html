@@ -651,13 +651,13 @@ let BASE=.8;
 function measureBase(){const c=document.createElement('canvas').getContext('2d');c.font=txFont(100,false);c.textBaseline='top';const m=c.measureText('H');if(m.alphabeticBaseline!==undefined)BASE=Math.abs(m.alphabeticBaseline)/100}
 // parte o texto em linhas que cabem na largura da caixa; cada linha é uma lista de pedaços com a sua formatação e posição
 // cada linha fica com .s, o maior tamanho que tem (uma linha vazia fica com o tamanho do texto onde está)
-function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0,rs=tx.fs;
+function wrapTx(ctx,tx){const out=[];let line=[],lw=0,word=[],ww=0,rs=tx.fs,o=0;
   const put=g=>{const l=line[line.length-1];if(l&&!l.k&&!g.k&&l.b===g.b&&l.bg===g.bg&&l.c===g.c&&l.s===g.s){l.t+=g.t;l.w+=g.w}else line.push(Object.assign({},g,{x:lw}));lw+=g.w};
   const end=()=>{line.s=line.reduce((m,g)=>Math.max(m,g.s),0)||rs;out.push(line);line=[];lw=0};
   const flush=()=>{if(!word.length)return;if(lw+ww>tx.w&&line.some(g=>g.t.trim())){while(line.length&&!line[line.length-1].t.trim()){lw-=line.pop().w}end()}word.forEach(put);word=[];ww=0};
-  for(const r of tx.r){rs=r.s||tx.fs;for(const piece of r.t.split(/(\n|[^\S\n]+|[☐☑])/)){if(!piece)continue;
+  for(const r of tx.r){rs=r.s||tx.fs;for(const piece of r.t.split(/(\n|[^\S\n]+|[☐☑])/)){if(!piece)continue;const po=o;o+=piece.length;
     if(piece==='\n'){flush();end();continue}
-    ctx.font=txFont(rs,r.b);const k=BOXES.includes(piece),g={t:piece,b:r.b,bg:r.bg,c:r.c,s:rs,k,w:k?rs*.95:ctx.measureText(piece).width};
+    ctx.font=txFont(rs,r.b);const k=BOXES.includes(piece),g={t:piece,o:po,b:r.b,bg:r.bg,c:r.c,s:rs,k,w:k?rs*.95:ctx.measureText(piece).width};
     if(/\s/.test(piece)){flush();if(line.length)put(g)}else{word.push(g);ww+=g.w}}}
   flush();end();return out}
 measureBase();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measureBase();pages.forEach(draw)});
@@ -850,7 +850,7 @@ function down(p,e){
   if(e.pointerType==='pen'){penAt=Date.now();
     // a caneta manda: a mão que já estava pousada deixa de mexer a folha ou de riscar
     if(pan){if(pages[cI])pages[cI].wrap.style.transform='';pan=null}pinch=null;TP.clear();
-    if(act&&!act.pen&&!act.mode&&!act.lasso){ov.remove();if(act.changed){act.p.strokes=act.before.s.slice();draw(act.p)}act=null}}
+    if(act&&!act.pen&&!act.mode&&!act.lasso){ov.remove();if(act.changed){act.p.strokes=act.before.s.slice();act.p.texts=act.before.tx;draw(act.p)}act=null}}
   // rejeição da palma: enquanto a caneta escreve (e logo a seguir), os toques da mão são ignorados
   else if(e.pointerType==='touch'&&(act&&act.pen||Date.now()-penAt<700)){e.preventDefault();return}
   if(e.pointerType==='touch'){TP.set(e.pointerId,{x:e.clientX,y:e.clientY,p});
@@ -918,7 +918,7 @@ function up(p,e){
     const gone=a.s.t!=='h'&&!a.shape?scribbled(p,a.s):null;
     if(gone){p.strokes=p.strokes.filter(x=>!gone.has(x));draw(p);a.changed=true;toast('Apagado ao riscar por cima.',4500,{label:'Anular',fn:()=>hist(undo,redo)})}
     else{p.strokes.push(a.s);p.ctx.setTransform(p.k,0,0,p.k,0,0);stroke(p.ctx,a.s);a.changed=true}}
-  if(!a.changed)return;pushUndo(p,a.before);savePage(p);saveMeta();
+  if(!a.changed)return;dropHid(p);draw(p);pushUndo(p,a.before);savePage(p);saveMeta();
   const last=p.n===pages.length-1,full=JSON.stringify(enc(p.strokes)).length>LIMIT;
   if(last&&(full||(a.s&&maxY(a.s)>PH*.82))){newPage();navUpd();if(!full)toast('Folha '+pages.length+' acrescentada: desliza para o lado para continuar.')}
   if(full)toast('Esta folha está cheia: continua na seguinte.')}
@@ -933,7 +933,28 @@ function erase(p,x,y){const r=SIZES.eraser[szi.eraser]*sf();let hit=false;const 
     for(let i=0;i<Q.length;i+=3){if(Math.hypot(Q[i]-x,Q[i+1]-y)<rr){cut=true;if(seg.length)parts.push(seg);seg=[]}else seg.push(Q[i],Q[i+1],Q[i+2])}
     if(!cut){out.push(s);continue}hit=true;if(seg.length)parts.push(seg);
     parts.forEach(q=>out.push({t:s.t,c:s.c,w:s.w,pts:q}))}
+  if(eraseTx(p,x,y,r))hit=true;
   if(hit){p.strokes=out;act.changed=true;draw(p)}}
+// borracha no texto escrito à máquina: enquanto passa, as palavras ficam escondidas (o texto não se mexe);
+// ao levantar a caneta saem de vez (dropHid). O texto que fica vazio desaparece
+const HID='#00000000';
+function eraseTx(p,x,y,r){let hit=false;r*=.6;
+  p.texts=p.texts.map(t=>{if(x<t.x-r||x>t.x+t.w+r||y<t.y-r||y>t.y+txH(t)+r)return t;
+    const cut=[];let ly=t.y;
+    for(const l of wrapTx(mctx,t)){const H=lineH(t,l);
+      // só a altura das letras da linha (não a linha inteira da folha)
+      const bl=t.lh?ly+H-t.lh*.04:ly+BASE*l.s;
+      if(y+r>bl-.75*l.s&&y-r<bl+.2*l.s)for(const g of l){if(g.c===HID)continue;mctx.font=txFont(g.s,g.b);const re=/\S+/g;let m;
+        while((m=re.exec(g.t))){const x0=t.x+g.x+mctx.measureText(g.t.slice(0,m.index)).width,x1=x0+mctx.measureText(m[0]).width;
+          if(x+r>x0&&x-r<x1)cut.push([g.o+m.index,g.o+m.index+m[0].length])}}
+      ly+=H}
+    if(!cut.length)return t;hit=true;
+    const r2=[];let a=0;for(const [b,e] of cut){r2.push(...sliceRuns(t.r,a,b),...sliceRuns(t.r,b,e).map(x=>Object.assign({},x,{c:HID})));a=e}r2.push(...sliceRuns(t.r,a,t.t.length));
+    return Object.assign({},t,{r:r2})});
+  return hit}
+function dropHid(p){p.texts=p.texts.flatMap(t=>{if(!t.r.some(x=>x.c===HID))return[t];const r=[];let skip=false;
+    for(const x of t.r){if(x.c===HID){skip=true;continue}const v=skip?x.t.replace(/^ /,''):x.t;skip=false;if(v)r.push(Object.assign({},x,{t:v}))}
+    const nt=Object.assign({},t,{r});setT(nt);return nt.t.trim()?[nt]:[]})}
 // acrescenta pontos intermédios onde os pontos do traço estão afastados
 function dense(P,step){const o=[P[0],P[1],P[2]];for(let i=3;i<P.length;i+=3){const ax=P[i-3],ay=P[i-2],bx=P[i],by=P[i+1],k=Math.floor(Math.hypot(bx-ax,by-ay)/step);
     for(let j=1;j<=k;j++){const t=j/(k+1);o.push(ax+(bx-ax)*t,ay+(by-ay)*t,P[i+2])}o.push(bx,by,P[i+2])}return o}
