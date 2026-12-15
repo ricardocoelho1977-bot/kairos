@@ -153,6 +153,20 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 .mv-t .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}
 .mv-t .ck{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.85);color:transparent;display:grid;place-items:center;font-weight:700;font-size:13px}
 .mv-t.on{border-color:var(--accent)}.mv-t.on .ck{background:var(--accent);color:#fff}
+/* ordenar fotos */
+.modal.larga{max-width:900px;display:flex;flex-direction:column}
+.modal.larga .mv-grid{flex:1 1 auto;min-height:180px;max-height:none;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:6px;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.modal.larga .mv-t{overflow:visible}.modal.larga .mv-t img{border-radius:4px}.modal.larga .mv-t .n{font-size:13px}.modal.larga .mv-t .ck{width:26px;height:26px}
+.or-bar{gap:8px;margin-bottom:10px}.or-bar .btn{min-height:44px;padding:6px 12px;font-size:14px}
+.mv-t .hr{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:6px;padding:0 5px;font-variant-numeric:tabular-nums}
+.or-h{grid-column:1/-1;text-align:left;min-height:44px;border:0;border-bottom:2px solid var(--line-2);background:none;color:var(--ink);font-weight:600;font-size:15px;padding:8px 2px;cursor:pointer}
+.or-h:hover{border-color:var(--accent)}
+.mv-t.leva{opacity:.35}
+.mv-t.antes::before,.mv-t.depois::before{content:'';position:absolute;top:-3px;bottom:-3px;width:6px;border-radius:3px;background:var(--accent)}
+.mv-t.antes::before{left:-11px}.mv-t.depois::before{right:-11px}
+.or-fig{position:fixed;left:0;top:0;width:96px;aspect-ratio:3/4;z-index:40;pointer-events:none;border:3px solid var(--accent);border-radius:6px;background:var(--sunk);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.or-fig img{width:100%;height:100%;object-fit:cover;display:block}
+.or-fig b{position:absolute;right:-10px;top:-10px;min-width:28px;height:28px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 @media (max-width:600px){.entry{flex-direction:column}.shoot{grid-template-columns:1fr}.shoot .sala{display:none}.shoot .btn{min-height:64px}.btn.shutter{min-height:80px}}
 /* ===== Estilo comum (Registos RIE / Fichas de Ensaio) ===== */
 :root{
@@ -271,6 +285,7 @@ const IC={
  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>',
+ ord:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>',
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
  open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -349,7 +364,9 @@ const intervDe=o=>Array.isArray(o.intervenientes)?o.intervenientes.map(x=>({nome
 const obraById=id=>S.obras.find(o=>o.id===id);
 const fracById=id=>S.fracoes.find(f=>f.id===id);
 const locaisDe=obraId=>S.fracoes.filter(f=>f.obraId===obraId).sort((a,b)=>natCmp(a.nome,b.nome));
-const fotosDe=(fracaoId)=>S.fotos.filter(f=>f.fracaoId===fracaoId).sort((a,b)=>a.ts-b.ts);
+/* ordem escolhida à mão (ord); as que não a têm ficam no fim, por data */
+const porOrdem=(a,b)=>(a.ord??Infinity)-(b.ord??Infinity)||a.ts-b.ts;
+const fotosDe=(fracaoId)=>S.fotos.filter(f=>f.fracaoId===fracaoId).sort(porOrdem);
 const fotosObra=(obraId)=>S.fotos.filter(f=>f.obraId===obraId);
 
 /* ============================================================
@@ -365,6 +382,21 @@ function toJpeg(src,max,q){
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
   return new Promise((res,rej)=>c.toBlob(b=>b?res({blob:b,w,h}):rej(new Error('jpeg')),'image/jpeg',q));
+}
+/* data e hora a que a foto foi tirada, gravada pela câmara no JPEG (EXIF); 0 se não existir */
+async function horaExif(blob){
+  try{
+    const v=new DataView(await blob.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return 0;
+    for(let p=2;p+10<v.byteLength&&v.getUint8(p)===0xFF;p+=2+v.getUint16(p+2)){
+      if(v.getUint16(p)!==0xFFE1||v.getUint32(p+4)!==0x45786966)continue;
+      const t=p+10,le=v.getUint16(t)===0x4949,u2=o=>v.getUint16(t+o,le),u4=o=>v.getUint32(t+o,le);
+      const tag=(ifd,id)=>{for(let i=0,n=u2(ifd);i<n;i++)if(u2(ifd+2+i*12)===id)return u4(ifd+10+i*12);return 0;};
+      const sub=tag(u4(4),0x8769),o=(sub&&tag(sub,0x9003))||tag(u4(4),0x0132);if(!o)return 0;
+      let txt='';for(let i=0;i<19;i++)txt+=String.fromCharCode(v.getUint8(t+o+i));
+      const m=txt.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/);if(!m||+m[1]<2000)return 0;
+      const d=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();return d<=Date.now()+864e5?d:0;}
+  }catch(e){}
+  return 0;
 }
 const thumbURLs=new Map();
 function dropThumb(id){if(thumbURLs.has(id)){URL.revokeObjectURL(thumbURLs.get(id));thumbURLs.delete(id);}}
@@ -392,7 +424,7 @@ async function addPhotos(files,opt={}){
       const bw0=bmp.width,bh0=bmp.height;
       if(bmp.close)bmp.close();
       const id=uid();
-      const ts=(file.lastModified&&Math.abs(Date.now()-file.lastModified)<1000*86400*400)?file.lastModified:Date.now();
+      const ts=await horaExif(file)||((file.lastModified&&Math.abs(Date.now()-file.lastModified)<1000*86400*400)?file.lastModified:Date.now());
       const meta={id,obraId:fr.obraId,fracaoId:fr.id,ts,w:big.w,h:big.h,size:big.blob.size,nota:''};
       // guardar também o ficheiro original (resolução total), para descarregar mais tarde
       const orig=/^image\/(jpe?g|png|webp)$/i.test(file.type||'')?file:null;
@@ -546,11 +578,19 @@ async function removeLocalPhoto(id){
   S.fotos=S.fotos.filter(f=>f.id!==id);
   dropThumb(id);
 }
+/* grava a ordem das fotos de um local; se for igual à ordem por data, deixa de haver ordem própria */
+async function gravarOrdem(fr,ids){
+  const pos=new Map(ids.map((id,i)=>[id,i])),fs=fotosDe(fr.id).sort((a,b)=>(pos.get(a.id)??Infinity)-(pos.get(b.id)??Infinity)||0);
+  const porData=fs.every((f,i)=>!i||fs[i-1].ts<=f.ts);
+  for(const [i,f] of fs.entries()){const n=porData?undefined:i;if(f.ord!==n){f.ord=n;await dbPut('fotos',f);}}
+  markDirty('fr_'+fr.id);touchObra(fr.obraId);syncSoon();
+}
 async function moveFotos(list,dest){
-  const obs=new Set([dest.obraId]);
-  for(const f of list){if(f.fracaoId===dest.id)continue;
+  const obs=new Set([dest.obraId]),novas=list.filter(f=>f.fracaoId!==dest.id).sort(porOrdem),todas=fotosDe(dest.id).concat(novas);
+  for(const f of novas){
     markDirty('fr_'+f.fracaoId);obs.add(f.obraId);
     f.fracaoId=dest.id;f.obraId=dest.obraId;await dbPut('fotos',f);}
+  if(todas.some(f=>f.ord!==undefined))await gravarOrdem(dest,todas.map(f=>f.id)); // as que chegam ficam no fim
   markDirty('fr_'+dest.id);obs.forEach(touchObra);syncSoon();
 }
 async function moveFracao(fr,obraId){
@@ -783,7 +823,7 @@ function buildReport(spec){
   const cardW=(PW-2*M-gap*(cols-1))/cols, cardH=(top-bottom-gap*(rows-1))/rows;
   let num=0,pageNo=1+obsPages+tocPages;
   secs.forEach(s=>{
-    const days=[...new Set(s.fotos.map(f=>dayKey(f.ts)))].map(fmtDay);
+    const days=[...new Set(s.fotos.map(f=>dayKey(f.ts)))].sort().map(fmtDay);
     const nPages=Math.ceil(s.fotos.length/per);
     for(let p=0;p<nPages;p++){
       const pg=new PDFPage();pageNo++;
@@ -1111,19 +1151,24 @@ function localOptions(f){
   return '<option value="">Escolher local…</option>'+[obraById(f.obraId),...S.obras.filter(o=>o.id!==f.obraId).sort((a,b)=>natCmp(a.nome,b.nome))].filter(Boolean).map(o=>{
     const ls=locaisDe(o.id).filter(x=>x.id!==f.fracaoId);
     return ls.length?`<optgroup label="${esc(o.nome)}">${ls.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</optgroup>`:'';}).join('');}
+/* grelha de fotos para escolher (Mover e Ordenar) */
+const fotosEscolha=fs=>fs.map((f,i)=>`<button class="mv-t" data-s="${f.id}" aria-label="Foto ${i+1}" aria-pressed="false"><img alt="" data-src="${f.id}"><span class="n">${i+1}</span><span class="ck">✓</span></button>`).join('');
+function marcarEscolha(bg,sel,contador){
+  bg.querySelectorAll('[data-s]').forEach(b=>{const on=sel.has(b.dataset.s);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  bg.querySelector(contador).textContent=sel.size?sel.size+(sel.size===1?' selecionada':' selecionadas'):'';
+}
 /* Mover várias fotos: escolher as fotos e a pasta de destino */
 function moverVarias(fr){
   const fs=fotosDe(fr.id);if(!fs.length)return toast('Este local ainda não tem fotos.');
   const sel=new Set();
   modal(`<h3>Mover fotos</h3><p class="note" style="margin:0 0 10px">Toque nas fotos que quer mover.</p>
    <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="mvAll" style="min-height:38px">Todas</button><button class="btn ghost" id="mvNone" style="min-height:38px">Nenhuma</button><span class="note grow" id="mvN" style="text-align:right"></span></div>
-   <div class="mv-grid">${fs.map((f,i)=>`<button class="mv-t" data-s="${f.id}"><img alt="" data-src="${f.id}"><span class="n">${i+1}</span><span class="ck">✓</span></button>`).join('')}</div>
+   <div class="mv-grid">${fotosEscolha(fs)}</div>
    <label class="lbl">Local de destino</label><select id="mvD">${localOptions(fs[0])}</select>
    <div class="acts"><button class="btn ghost" id="mvX">Cancelar</button><button class="btn primary" id="mvOk" disabled>Mover</button></div>`,(bg,close)=>{
     lazyThumbs(bg);
     const ok=bg.querySelector('#mvOk'),dest=bg.querySelector('#mvD');
-    const upd=()=>{bg.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.s)));
-      bg.querySelector('#mvN').textContent=sel.size?sel.size+(sel.size===1?' selecionada':' selecionadas'):'';
+    const upd=()=>{marcarEscolha(bg,sel,'#mvN');
       ok.disabled=!sel.size||!dest.value;ok.textContent=sel.size?`Mover ${sel.size} foto${sel.size===1?'':'s'}`:'Mover';};
     bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;sel.has(id)?sel.delete(id):sel.add(id);upd();});
     bg.querySelector('#mvAll').onclick=()=>{fs.forEach(f=>sel.add(f.id));upd();};
@@ -1132,6 +1177,74 @@ function moverVarias(fr){
     ok.onclick=async()=>{const d=fracById(dest.value);if(!d||!sel.size)return;ok.disabled=true;
       await moveFotos(fs.filter(f=>sel.has(f.id)),d);close();toast(sel.size+(sel.size===1?' foto movida':' fotos movidas')+' para '+d.nome);renderFracao();};
   });
+}
+/* Ordenar as fotos de um local: tocar para escolher e juntar, ou arrastar */
+async function ordenarFotos(fr){
+  const fs=fotosDe(fr.id);if(fs.length<2)return toast('São precisas pelo menos 2 fotos para mudar a ordem.');
+  let ids=fs.map(f=>f.id);let horas=false;const sel=new Set(),hist=[];
+  const ts=new Map(await Promise.all(fs.map(async f=>{const o=await getBlob(f.id+'_o');return [f.id,(o&&await horaExif(o))||f.ts];})));
+  const horaDe=id=>fmtDT(ts.get(id))+' · '+pad(new Date(ts.get(id)).getHours())+'h';
+  modal(`<h3>Ordenar fotos</h3><p class="note" style="margin:0 0 10px">Escolha as fotos de um grupo e carregue em <b>Juntar</b>, ou arraste-as (com o dedo, mantenha primeiro a foto pressionada).</p>
+   <div class="row or-bar"><button class="btn dark" id="orJ">Juntar</button><button class="btn ghost" id="orI">Para o início</button><button class="btn ghost" id="orF">Para o fim</button><button class="btn ghost" id="orD">Agrupar por hora</button><button class="btn ghost" id="orU">${IC.undo}Desfazer</button><span class="note grow" id="orN" role="status" style="text-align:right"></span></div>
+   <div class="mv-grid">${fotosEscolha(fs)}</div>
+   <div class="acts"><button class="btn ghost" id="orX">Cancelar</button><button class="btn primary" id="orOk">Guardar ordem</button></div>`,(bg,close)=>{
+    bg.querySelector('.modal').classList.add('larga');lazyThumbs(bg);
+    const q=x=>bg.querySelector(x),grid=q('.mv-grid'),tile=new Map([...grid.children].map(b=>[b.dataset.s,b]));
+    const upd=()=>{marcarEscolha(bg,sel,'#orN');
+      [...sel].forEach((id,i)=>{tile.get(id).querySelector('.ck').textContent=i+1;});
+      q('#orJ').disabled=sel.size<2;q('#orI').disabled=q('#orF').disabled=!sel.size;q('#orU').disabled=q('#orOk').disabled=!hist.length;};
+    const mostrar=()=>{const y=grid.scrollTop;let h='';
+      grid.replaceChildren(...ids.flatMap((id,i)=>{const b=tile.get(id);if(!horas||horaDe(id)===h)return [b];h=horaDe(id);
+        let n=i;while(n<ids.length&&horaDe(ids[n])===h)n++;
+        const c=document.createElement('button');c.className='or-h';c.textContent=h+' — '+nF(n-i);c.title='Escolher estas fotos';
+        const g=ids.slice(i,n);c.onclick=()=>{const tudo=g.every(x=>sel.has(x));g.forEach(x=>tudo?sel.delete(x):sel.add(x));upd();};return [c,b];}));grid.scrollTop=y;
+      ids.forEach((id,i)=>{const b=tile.get(id);b.querySelector('.n').textContent=i+1;b.setAttribute('aria-label','Foto '+(i+1));});upd();};
+    const mudar=novo=>{if(novo.some((id,i)=>id!==ids[i])){hist.push(ids);ids=novo;}sel.clear();mostrar();};
+    tile.forEach((b,id)=>{const d=new Date(ts.get(id)),e=document.createElement('span');e.className='hr';e.textContent=pad(d.getHours())+':'+pad(d.getMinutes());b.append(e);});
+    // põe um grupo de fotos antes da posição i
+    const por=(grupo,i)=>{const g=new Set(grupo),fora=id=>!g.has(id);mudar([...ids.slice(0,i).filter(fora),...grupo,...ids.slice(i).filter(fora)]);};
+    q('#orJ').onclick=()=>por([...sel],ids.indexOf([...sel][0]));
+    q('#orI').onclick=()=>por([...sel],0);
+    q('#orF').onclick=()=>por([...sel],ids.length);
+    q('#orD').onclick=()=>{horas=true;mudar([...ids].sort((a,b)=>ts.get(a)-ts.get(b)));};
+    q('#orU').onclick=()=>{ids=hist.pop();sel.clear();mostrar();};
+    q('#orOk').onclick=async()=>{q('#orOk').disabled=true;await gravarOrdem(fr,ids);close();toast('Ordem das fotos guardada');renderFracao();};
+    const sair=async()=>{if(!hist.length||await confirmBox('Sair sem guardar?','A nova ordem das fotos perde-se.','Sair sem guardar'))close();};
+    q('#orX').onclick=sair;
+    bg.addEventListener('click',e=>{if(e.target===bg){e.stopImmediatePropagation();sair();}},true);
+    arrastarFotos(grid,id=>sel.has(id)?[...sel]:[id],(grupo,id,depois)=>por(grupo,ids.indexOf(id)+(depois?1:0)),id=>{sel.has(id)?sel.delete(id):sel.add(id);upd();});
+    upd();
+  });
+}
+/* arrastar na grelha: rato logo ao mexer; dedo ou caneta depois de manter pressionado (senão a grelha desliza) */
+function arrastarFotos(grid,grupoDe,largar,tocar){
+  let ini=null,t=null,d=null,ignorar=false;
+  const alvo=()=>{const b=(document.elementFromPoint(d.x,d.y)||grid).closest('.mv-t');
+    if(d.alvo)d.alvo.classList.remove('antes','depois');
+    d.alvo=b&&grid.contains(b)&&!d.grupo.includes(b.dataset.s)?b:null;
+    if(d.alvo){const r=b.getBoundingClientRect();d.depois=d.x>r.left+r.width/2;b.classList.add(d.depois?'depois':'antes');}};
+  const passo=()=>{if(!d)return;const r=grid.getBoundingClientRect(),v=d.y<r.top+50?-9:d.y>r.bottom-50?9:0;
+    if(v)grid.scrollTop+=v;d.fig.style.transform=`translate(${d.x}px,${d.y}px) translate(-50%,-60%)`;alvo();requestAnimationFrame(passo);};
+  const pegar=()=>{clearTimeout(t);const grupo=grupoDe(ini.b.dataset.s),fig=document.createElement('div');fig.className='or-fig';
+    const im=ini.b.querySelector('img');fig.innerHTML=(im.src?`<img alt="" src="${im.src}">`:'')+(grupo.length>1?`<b>${grupo.length}</b>`:'');document.body.appendChild(fig);
+    d={grupo,fig,x:ini.x,y:ini.y,alvo:null,depois:false};ignorar=true;
+    grid.querySelectorAll('.mv-t').forEach(b=>b.classList.toggle('leva',grupo.includes(b.dataset.s)));
+    try{navigator.vibrate&&navigator.vibrate(30);}catch(_){}
+    passo();};
+  const fim=ok=>{clearTimeout(t);ini=null;if(!d)return;const x=d;d=null;x.fig.remove();
+    grid.querySelectorAll('.leva,.antes,.depois').forEach(b=>b.classList.remove('leva','antes','depois'));
+    if(ok&&x.alvo)largar(x.grupo,x.alvo.dataset.s,x.depois);};
+  grid.addEventListener('pointerdown',e=>{const b=e.target.closest('.mv-t');if(!b||e.button||d)return;ignorar=false;
+    ini={b,x:e.clientX,y:e.clientY,id:e.pointerId,rato:e.pointerType==='mouse'};try{grid.setPointerCapture(e.pointerId);}catch(_){}
+    if(!ini.rato)t=setTimeout(pegar,350);});
+  grid.addEventListener('pointermove',e=>{if(!ini||e.pointerId!==ini.id)return;
+    if(d){d.x=e.clientX;d.y=e.clientY;return;}
+    if(Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>8){if(ini.rato)pegar();else{clearTimeout(t);ini=null;}}});
+  grid.addEventListener('pointerup',e=>{if(!ini||e.pointerId!==ini.id)return;const b=ini.b,foi=!!d;if(d){d.x=e.clientX;d.y=e.clientY;alvo();}fim(true);if(!foi){ignorar=true;tocar(b.dataset.s);}});
+  grid.addEventListener('pointercancel',()=>fim(false));
+  grid.addEventListener('touchmove',e=>{if(d)e.preventDefault();},{passive:false});
+  grid.addEventListener('contextmenu',e=>e.preventDefault());
+  grid.addEventListener('click',e=>{const b=e.target.closest('.mv-t');if(b&&(!ignorar||!e.detail))tocar(b.dataset.s);ignorar=false;}); // teclado
 }
 function moverFoto(f){
   modal(`<h3>Mover foto</h3><label class="lbl">Local de destino</label><select id="mfD">${localOptions(f)}</select>
@@ -1274,7 +1387,7 @@ function renderObra(){
   $('#bOrig').onclick=()=>originaisZip(o.id);
   const drawList=()=>{const q=($('#fFr').value||'').trim().toLowerCase();
     const items=fr.filter(f=>!q||f.nome.toLowerCase().includes(q));
-    if(fr.length)$('#lstFr').innerHTML=items.map(f=>{const fs=fotosDe(f.id);const last=fs.length?fmtDT(fs[fs.length-1].ts):'sem fotos';
+    if(fr.length)$('#lstFr').innerHTML=items.map(f=>{const fs=fotosDe(f.id);const last=fs.length?fmtDT(Math.max(...fs.map(x=>x.ts))):'sem fotos';
       return `<div class="ritem"><button class="item" data-f="${f.id}"><span class="t">${esc(f.nome)}</span><span class="s"><span class="badge">${nF(fs.length)}</span> &nbsp;${esc(last)}${f.notas?' &nbsp;· 📝 notas':''}</span></button><span class="acts2"><button class="iconbtn2" data-ef="${f.id}" aria-label="Editar" title="Editar">${IC.edit}</button><button class="iconbtn2" data-df="${f.id}" aria-label="Apagar" title="Apagar">${IC.trash}</button></span></div>`;}).join('')||'<div class="empty">Nenhum local encontrado.</div>';
     document.querySelectorAll('[data-f]').forEach(b=>{longPress(b,()=>menuPasta(fracById(b.dataset.f)));b.onclick=()=>go({view:'fracao',obraId:o.id,fracaoId:b.dataset.f});});
     document.querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>editFracao(fracById(b.dataset.ef)));
@@ -1343,7 +1456,7 @@ async function renderFracao(){
     <div class="row" style="justify-content:space-between"><span class="note" id="ntSt">${fr.notasEm?'Última alteração: '+fmtDT(fr.notasEm):'Grava automaticamente'}</span><button class="btn ghost" id="ntTxt" style="min-height:42px">${IC.save}Guardar .txt</button></div>
    </details>
    <div class="row" style="justify-content:space-between"><div class="counter" id="cnt"></div></div>
-   <div class="row" style="gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
+   <div class="row" style="gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrd" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
   <button class="btn primary shutter" id="bCam">${IC.cam}Tirar foto</button>`;
@@ -1357,6 +1470,7 @@ async function renderFracao(){
   ntCleanup();bindNotas(fr,o);
   $('#bOrigFr').onclick=()=>originaisZip(o.id,fr.id);
   $('#bMvSel').onclick=()=>moverVarias(fr);
+  $('#bOrd').onclick=()=>ordenarFotos(fr);
   $('#bGalAll').onclick=()=>{const l=fotosDe(fr.id);if(!l.length)return toast('Este local ainda não tem fotos.');fotosParaGaleria(l);};
   }
   {const ta=$('#ntT');if(ta&&document.activeElement!==ta&&!(DICT&&DICT._owner==='notas')&&ta.value!==(fr.notas||''))ta.value=fr.notas||'';}
@@ -1587,7 +1701,7 @@ async function generate(){
     const byFr=new Map();g.fotos.forEach(f=>{if(!byFr.has(f.fracaoId))byFr.set(f.fracaoId,[]);byFr.get(f.fracaoId).push(f);});
     const sections=[];
     for(const [fid,arr] of [...byFr].sort((a,b)=>natCmp(fracById(a[0]).nome,fracById(b[0]).nome))){
-      arr.sort((a,b)=>a.ts-b.ts);const fotos=[];
+      arr.sort(porOrdem);const fotos=[];
       for(const f of arr){
         let blob=await getPhotoBlob(f);let w=f.w,h=f.h;
         if(blob&&EX.qual==='email'){const bmp=await loadBitmap(blob);const j=await toJpeg(bmp,1100,0.7);if(bmp.close)bmp.close();blob=j.blob;w=j.w;h=j.h;}
@@ -1831,7 +1945,7 @@ async function initSync(){
 }
 
 /* ---------- Receber do Drive ---------- */
-function sameFoto(l,r){return l.nota===(r.nota||'')&&l.a===r.a&&(!r.ao||l.ao===r.ao);}
+function sameFoto(l,r){return l.nota===(r.nota||'')&&l.ord===r.ord&&l.a===r.a&&(!r.ao||l.ao===r.ao);}
 async function onRemote(rem,confirmed){
   SY.remote=rem;let changed=false;
   {const c=rem.get('cfg');if(c&&c.tipo==='cfg'&&!SY.dirty.has('cfg')){let ch=false;for(const k of CFG_SYNC)if(c[k]!==undefined&&S.cfg[k]!==c[k]){S.cfg[k]=c[k];ch=true;}if(ch){dbPut('kv',S.cfg,'cfg').catch(()=>{});}}}
@@ -1858,11 +1972,11 @@ async function onRemote(rem,confirmed){
     const ids=new Set();
     for(const r of (d.fotos||[])){ids.add(r.id);if(SY.tomb.has('f:'+r.id))continue;
       const l=fotoAny(r.id);
-      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',a:r.a};if(r.ao)m.ao=r.ao;
+      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',ord:r.ord,a:r.a};if(r.ao)m.ao=r.ao;
         if(r.del){m.del=r.del;if(r.grp)m.grp=r.grp;S.bin.fotos.push(m);}else S.fotos.push(m);await dbPut('fotos',m);changed=true;}
-      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';if(r.a)l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
+      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';l.ord=r.ord;if(r.a)l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
       else if(!SY.dirty.has(k)){
-        if(!sameFoto(l,r)){l.nota=r.nota||'';if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
+        if(!sameFoto(l,r)){l.nota=r.nota||'';l.ord=r.ord;if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
         if(await syncDel('fotos',l,r))changed=true;}}
     if(confirmed&&!SY.dirty.has(k)){ // fotos apagadas de vez noutro aparelho
       for(const l of allFotos().filter(x=>x.fracaoId===id&&x.a&&!ids.has(x.id)&&!allRem.has(x.id))){await removeLocalAny(l.id);changed=true;}}
@@ -1901,8 +2015,8 @@ async function pushObra(o){
 async function pushFr(fr){const k='fr_'+fr.id;const rem=SY.remote.get(k);
   const map=new Map();
   ((rem&&rem.fotos)||[]).forEach(r=>{if(SY.tomb.has('f:'+r.id))return;const l=fotoAny(r.id);if(l&&l.fracaoId!==fr.id)return;map.set(r.id,r);});
-  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',del:f.del||0,grp:f.grp||''}));
-  setDoc(k,{tipo:'fr',obraId:fr.obraId,nome:fr.nome,notas:fr.notas||'',notasEm:fr.notasEm||0,criado:fr.criado||Date.now(),del:fr.del||0,grp:fr.grp||'',fotos:[...map.values()].sort((a,b)=>a.ts-b.ts)});
+  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,ord:f.ord,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',del:f.del||0,grp:f.grp||''}));
+  setDoc(k,{tipo:'fr',obraId:fr.obraId,nome:fr.nome,notas:fr.notas||'',notasEm:fr.notasEm||0,criado:fr.criado||Date.now(),del:fr.del||0,grp:fr.grp||'',fotos:[...map.values()].sort(porOrdem)});
   fr.sync=true;await dbPut('fracoes',fr);}
 async function flushFrs(){
   for(const fr of allFracoes().filter(f=>!f.sync||SY.dirty.has('fr_'+f.id))){
