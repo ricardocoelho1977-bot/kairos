@@ -161,6 +161,9 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 .mv-t .hr{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:6px;padding:0 5px;font-variant-numeric:tabular-nums}
 .or-h{grid-column:1/-1;text-align:left;min-height:44px;border:0;border-bottom:2px solid var(--line-2);background:none;color:var(--ink);font-weight:600;font-size:15px;padding:8px 2px;cursor:pointer}
 .or-h:hover{border-color:var(--accent)}
+.modal.larga .dp-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.dp-grid h4{grid-column:1/-1;margin:8px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line-2);font-size:15px}
+.dp-grid .hr{right:4px;text-align:left;overflow-wrap:anywhere}
 .mv-t.leva{opacity:.35}
 .mv-t.antes::before,.mv-t.depois::before{content:'';position:absolute;top:-3px;bottom:-3px;width:6px;border-radius:3px;background:var(--accent)}
 .mv-t.antes::before{left:-11px}.mv-t.depois::before{right:-11px}
@@ -286,6 +289,7 @@ const IC={
  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>',
  ord:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>',
+ dup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
  open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -398,6 +402,8 @@ async function horaExif(blob){
   }catch(e){}
   return 0;
 }
+/* hora de cada foto, lida do original quando está neste aparelho: Map id -> ms */
+const horasReais=async fs=>new Map(await Promise.all(fs.map(async f=>{const o=await getBlob(f.id+'_o');return [f.id,(o&&await horaExif(o))||f.ts];})));
 const thumbURLs=new Map();
 function dropThumb(id){if(thumbURLs.has(id)){URL.revokeObjectURL(thumbURLs.get(id));thumbURLs.delete(id);}}
 async function thumbURL(id){
@@ -425,7 +431,7 @@ async function addPhotos(files,opt={}){
       if(bmp.close)bmp.close();
       const id=uid();
       const ts=await horaExif(file)||((file.lastModified&&Math.abs(Date.now()-file.lastModified)<1000*86400*400)?file.lastModified:Date.now());
-      const meta={id,obraId:fr.obraId,fracaoId:fr.id,ts,w:big.w,h:big.h,size:big.blob.size,nota:''};
+      const meta={id,obraId:fr.obraId,fracaoId:fr.id,ts,w:big.w,h:big.h,size:big.blob.size,nota:'',nome:opt.semNome?'':file.name||''};
       // guardar também o ficheiro original (resolução total), para descarregar mais tarde
       const orig=/^image\/(jpe?g|png|webp)$/i.test(file.type||'')?file:null;
       if(orig){const ob=new Blob([await orig.arrayBuffer()],{type:orig.type});await dbPut('blobs',ob,id+'_o');meta.oType=orig.type;meta.oSize=ob.size;meta.oW=bw0;meta.oH=bh0;}
@@ -567,10 +573,10 @@ async function purgeOld(){const lim=Date.now()-BIN_DAYS*86400000;let n=0;
   for(const fr of S.bin.fracoes.filter(x=>x.del<lim)){await purgePasta(fr);n++;}
   for(const f of S.bin.fotos.filter(x=>x.del<lim)){await purgeFoto(f);n++;}
   if(n)syncSoon();}
-async function deletePhoto(id){
-  const f=S.fotos.find(x=>x.id===id);if(!f)return;
-  await toBin('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();
-  toastUndo('Foto enviada para a Reciclagem',async()=>{await recuperarFoto(f);if(cur.view==='fracao')renderFracao();});
+async function apagarFotos(list){
+  const ts=Date.now();for(const f of list){await toBin('fotos',f,ts);markDirty('fr_'+f.fracaoId);}syncSoon();
+  toastUndo(list.length===1?'Foto enviada para a Reciclagem':nF(list.length)+' enviadas para a Reciclagem',async()=>{
+    for(const f of list)await recuperarFoto(f);if(cur.view==='fracao'||cur.view==='obra')render();});
 }
 async function removeLocalAny(id){await removeLocalPhoto(id);S.bin.fotos=S.bin.fotos.filter(f=>f.id!==id);await dbDel('blobs',id+'_c');}
 async function removeLocalPhoto(id){
@@ -1146,7 +1152,7 @@ function menuFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const fs=f
    {label:'Rodar para a direita',icon:IC.rot,fn:async()=>{await rotatePhoto(id,1);renderFracao();}},
    {label:'Guardar na galeria',icon:IC.gal,fn:()=>fotosParaGaleria([f])},
    {label:'Mover para outro local',icon:IC.move,fn:()=>moverFoto(f)},
-   {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await deletePhoto(id);renderFracao();}}]);}
+   {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await apagarFotos([f]);renderFracao();}}]);}
 function localOptions(f){
   return '<option value="">Escolher local…</option>'+[obraById(f.obraId),...S.obras.filter(o=>o.id!==f.obraId).sort((a,b)=>natCmp(a.nome,b.nome))].filter(Boolean).map(o=>{
     const ls=locaisDe(o.id).filter(x=>x.id!==f.fracaoId);
@@ -1182,7 +1188,7 @@ function moverVarias(fr){
 async function ordenarFotos(fr){
   const fs=fotosDe(fr.id);if(fs.length<2)return toast('São precisas pelo menos 2 fotos para mudar a ordem.');
   let ids=fs.map(f=>f.id);let horas=false;const sel=new Set(),hist=[];
-  const ts=new Map(await Promise.all(fs.map(async f=>{const o=await getBlob(f.id+'_o');return [f.id,(o&&await horaExif(o))||f.ts];})));
+  const ts=await horasReais(fs);
   const horaDe=id=>fmtDT(ts.get(id))+' · '+pad(new Date(ts.get(id)).getHours())+'h';
   modal(`<h3>Ordenar fotos</h3><p class="note" style="margin:0 0 10px">Escolha as fotos de um grupo e carregue em <b>Juntar</b>, ou arraste-as (com o dedo, mantenha primeiro a foto pressionada).</p>
    <div class="row or-bar"><button class="btn dark" id="orJ">Juntar</button><button class="btn ghost" id="orI">Para o início</button><button class="btn ghost" id="orF">Para o fim</button><button class="btn ghost" id="orD">Agrupar por hora</button><button class="btn ghost" id="orU">${IC.undo}Desfazer</button><span class="note grow" id="orN" role="status" style="text-align:right"></span></div>
@@ -1214,6 +1220,70 @@ async function ordenarFotos(fr){
     bg.addEventListener('click',e=>{if(e.target===bg){e.stopImmediatePropagation();sair();}},true);
     arrastarFotos(grid,id=>sel.has(id)?[...sel]:[id],(grupo,id,depois)=>por(grupo,ids.indexOf(id)+(depois?1:0)),id=>{sel.has(id)?sel.delete(id):sel.add(id);upd();});
     upd();
+  });
+}
+/* ---------- Fotos duplicadas ---------- */
+/* resumo da imagem (32x32 em cinzento) feito da miniatura; null se a foto não estiver neste aparelho */
+const RES=32;
+async function resumoFoto(f,g){
+  const b=await getBlob(f.id+'_t')||await getBlob(f.id);if(!b)return null;
+  try{const bmp=await loadBitmap(b),prop=bmp.width/bmp.height;g.drawImage(bmp,0,0,RES,RES);if(bmp.close)bmp.close();
+    const d=g.getImageData(0,0,RES,RES).data,v=new Float32Array(RES*RES);let m=0,q=0;
+    for(let i=0;i<v.length;i++){v[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;m+=v[i];}
+    m/=v.length;for(const x of v)q+=(x-m)**2;
+    return {v,m,prop,tol:Math.min(2,.08*Math.sqrt(q/v.length))};
+  }catch(e){return null;}
+}
+function mesmaImagem(a,b){
+  const tol=Math.min(a.tol,b.tol)+.05;if(Math.abs(a.m-b.m)>tol||Math.abs(a.prop-b.prop)>.02)return false;
+  const lim=tol*a.v.length;let s=0;for(let i=0;i<a.v.length;i++){s+=Math.abs(a.v[i]-b.v[i]);if(s>lim)return false;}
+  return true;
+}
+/* junta as fotos com a mesma imagem, a mesma data e hora ou o mesmo nome.
+   sugeridas: só as repetidas com a mesma imagem, no mesmo local e sem legenda nem desenhos */
+async function procurarDuplicadas(fs,prog){
+  const ts=await horasReais(fs),res=[],c=document.createElement('canvas');c.width=c.height=RES;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
+  for(const [i,f] of fs.entries()){res.push(await resumoFoto(f,g));if(i%10===0)prog(i/fs.length);}
+  const grupos=()=>{const pai=fs.map((_,i)=>i),raiz=i=>{while(pai[i]!==i)i=pai[i]=pai[pai[i]];return i;};
+    return {junta:(a,b)=>{pai[raiz(b)]=raiz(a);},lista:()=>{const m=new Map();fs.forEach((f,i)=>{const k=raiz(i);m.has(k)?m.get(k).push(f):m.set(k,[f]);});return [...m.values()].filter(l=>l.length>1);}};};
+  const img=grupos(),tudo=grupos();
+  for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++)if(res[i]&&res[j]&&mesmaImagem(res[i],res[j])){tudo.junta(i,j);if(fs[i].fracaoId===fs[j].fracaoId)img.junta(i,j);}
+  for(const chave of [f=>Math.floor(ts.get(f.id)/1000),f=>(f.nome||'').toLowerCase()]){const visto=new Map();
+    fs.forEach((f,i)=>{const k=chave(f);if(!k)return;visto.has(k)?tudo.junta(visto.get(k),i):visto.set(k,i);});}
+  const valor=f=>(f.nota?4:0)+(f.anot?2:0)+(f.oType||f.ao?1:0),sugeridas=new Set(),iguais=new Set();
+  for(const l of img.lista()){l.forEach(f=>iguais.add(f.id));const fica=l.reduce((a,b)=>valor(b)>valor(a)?b:a);l.forEach(f=>{if(f!==fica&&!f.nota&&!f.anot)sugeridas.add(f.id);});}
+  return {ts,sugeridas,iguais,grupos:tudo.lista(),semImagem:res.filter(r=>!r).length};
+}
+/* Duplicadas de um local (fr) ou da obra toda */
+async function verDuplicadas(o,fr){
+  const fs=fr?fotosDe(fr.id):locaisDe(o.id).flatMap(l=>fotosDe(l.id));
+  if(fs.length<2)return toast('São precisas pelo menos 2 fotos para comparar.');
+  const fechar=modal(`<h3>A comparar ${fs.length} fotos…</h3><div class="progress"><i id="dpP"></i></div>`);
+  let r;try{r=await procurarDuplicadas(fs,p=>{const e=$('#dpP');if(e)e.style.width=Math.round(p*100)+'%';});}
+  catch(e){return toast('Não foi possível comparar as fotos. Feche a app e tente de novo.',5000);}finally{fechar();}
+  const falta=r.semImagem?` ${nF(r.semImagem)} sem cópia neste aparelho: só comparei a data e o nome.`:'';
+  if(!r.grupos.length)return toast('Não há fotos duplicadas.'+falta,5000);
+  const sel=new Set(r.sugeridas),todas=r.grupos.flat(),num=new Map();
+  new Set(fs.map(f=>f.fracaoId)).forEach(id=>fotosDe(id).forEach((f,i)=>num.set(f.id,i+1)));
+  const quando=f=>{const d=new Date(r.ts.get(f.id));return fmtDT(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());};
+  const titulo=l=>{const n=l.filter(f=>r.iguais.has(f.id)).length,c=l.length-n;return [n&&nF(n)+' iguais',c&&nF(c)+' a confirmar'].filter(Boolean).join(' + ');};
+  modal(`<h3>Fotos duplicadas</h3><p class="note" style="margin:0 0 10px">As repetidas já estão selecionadas e fica sempre uma de cada. Em «a confirmar», veja as imagens: coincidem na data, no nome ou estão em locais diferentes.${esc(falta)}</p>
+   <div class="row or-bar"><button class="btn ghost" id="dpS">Só as repetidas</button><button class="btn ghost" id="dpN">Nenhuma</button><span class="note grow" id="dpC" role="status" style="text-align:right;min-width:max-content"></span></div>
+   <div class="mv-grid dp-grid">${r.grupos.map(l=>`<h4>${titulo(l)}</h4>${fotosEscolha(l)}`).join('')}</div>
+   <div class="acts"><button class="btn ghost" id="dpX">Cancelar</button><button class="btn danger" id="dpOk">Apagar</button></div>`,(bg,close)=>{
+    bg.querySelector('.modal').classList.add('larga');lazyThumbs(bg);
+    const q=x=>bg.querySelector(x),ok=q('#dpOk');
+    const upd=()=>{marcarEscolha(bg,sel,'#dpC');ok.disabled=!sel.size;ok.textContent=sel.size?'Apagar '+nF(sel.size):'Apagar';};
+    bg.querySelectorAll('[data-s]').forEach((b,i)=>{const f=todas[i],e=document.createElement('span'),onde=fr?'':fracById(f.fracaoId).nome;
+      e.className='hr';e.textContent=(onde?onde+' · ':'')+quando(f);b.append(e);b.querySelector('.n').textContent=num.get(f.id);
+      b.setAttribute('aria-label',`Foto ${num.get(f.id)}, ${e.textContent}`);
+      b.onclick=()=>{sel.has(f.id)?sel.delete(f.id):sel.add(f.id);upd();};});
+    q('#dpS').onclick=()=>{sel.clear();r.sugeridas.forEach(id=>sel.add(id));upd();};
+    q('#dpN').onclick=()=>{sel.clear();upd();};q('#dpX').onclick=close;upd();
+    ok.onclick=async()=>{const n=r.grupos.filter(l=>l.every(f=>sel.has(f.id))).length;
+      if(n&&!await confirmBox('Apagar todas as cópias?',`Em ${n===1?'1 grupo':n+' grupos'} escolheu todas as fotos e não fica nenhuma. Pode recuperá-las na Reciclagem durante ${BIN_DAYS} dias.`))return;
+      ok.disabled=true;const l=todas.filter(f=>sel.has(f.id)&&S.fotos.includes(f));close();if(l.length)await apagarFotos(l);render();};
   });
 }
 /* arrastar na grelha: rato logo ao mexer; dedo ou caneta depois de manter pressionado (senão a grelha desliza) */
@@ -1377,13 +1447,14 @@ function renderObra(){
     <datalist id="dlFr">${fr.map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist>
     <p class="note">Se o nome já existir, as novas fotos juntam-se ao mesmo local.</p>
    </div>
-   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 style="font-size:17px;margin:0">Locais (${fr.length})</h2>
+   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 class="grow" style="font-size:17px;margin:0">Locais (${fr.length})</h2><button class="btn ghost" id="bDup" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button>
      <input type="search" id="fFr" placeholder="Procurar…" style="max-width:260px;min-height:42px;padding:8px 12px"></div>
    <div class="list" id="lstFr">${fr.length?'':'<div class="empty">Ainda sem locais.</div>'}</div>
   </main>
   <div class="fab-bar"><button class="btn ghost" id="bMvF">Mover locais</button><button class="btn ghost" id="bOrig">${IC.save}Originais</button><button class="btn dark" id="bExp">${IC.pdf}Exportar PDF</button></div>`;
   bindBack({view:'home'});
   $('#bMvF').onclick=()=>moverPastas(o);
+  $('#bDup').onclick=()=>verDuplicadas(o);
   $('#bOrig').onclick=()=>originaisZip(o.id);
   const drawList=()=>{const q=($('#fFr').value||'').trim().toLowerCase();
     const items=fr.filter(f=>!q||f.nome.toLowerCase().includes(q));
@@ -1456,7 +1527,7 @@ async function renderFracao(){
     <div class="row" style="justify-content:space-between"><span class="note" id="ntSt">${fr.notasEm?'Última alteração: '+fmtDT(fr.notasEm):'Grava automaticamente'}</span><button class="btn ghost" id="ntTxt" style="min-height:42px">${IC.save}Guardar .txt</button></div>
    </details>
    <div class="row" style="justify-content:space-between"><div class="counter" id="cnt"></div></div>
-   <div class="row" style="gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrd" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
+   <div class="row" style="gap:8px;margin:-4px 0 12px"><button class="btn ghost" id="bMvSel" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.move}Mover</button><button class="btn ghost" id="bOrd" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.ord}Ordenar</button><button class="btn ghost" id="bDup" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button><button class="btn ghost" id="bOrigFr" style="min-height:38px;padding:6px 12px;font-size:14px" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf" style="min-height:38px;padding:6px 12px;font-size:14px">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
   <button class="btn primary shutter" id="bCam">${IC.cam}Tirar foto</button>`;
@@ -1471,6 +1542,7 @@ async function renderFracao(){
   $('#bOrigFr').onclick=()=>originaisZip(o.id,fr.id);
   $('#bMvSel').onclick=()=>moverVarias(fr);
   $('#bOrd').onclick=()=>ordenarFotos(fr);
+  $('#bDup').onclick=()=>verDuplicadas(o,fr);
   $('#bGalAll').onclick=()=>{const l=fotosDe(fr.id);if(!l.length)return toast('Este local ainda não tem fotos.');fotosParaGaleria(l);};
   }
   {const ta=$('#ntT');if(ta&&document.activeElement!==ta&&!(DICT&&DICT._owner==='notas')&&ta.value!==(fr.notas||''))ta.value=fr.notas||'';}
@@ -1550,17 +1622,17 @@ async function openPhoto(id){
     {let sx=null;const im=bg.querySelector('.viewer');im.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});
      im.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(dx>60&&prev)go2(prev);else if(dx<-60&&next)go2(next);});}
     bg.querySelector('#pOk').onclick=async()=>{if(D&&D.active())await D.stop().catch(()=>{});const nv=ta.value.trim();if(nv!==f.nota){f.nota=nv;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();}done();renderFracao();};
-    bg.querySelector('#pDel').onclick=async()=>{await deletePhoto(f.id);done();renderFracao();};
+    bg.querySelector('#pDel').onclick=async()=>{await apagarFotos([f]);done();renderFracao();};
   });
 }
-$('#inCam').onchange=async e=>{const fl=[...e.target.files];e.target.value='';const before=new Set(S.fotos.map(f=>f.id));await addPhotos(fl,{cam:true});
+$('#inCam').onchange=async e=>{const fl=[...e.target.files];e.target.value='';const before=new Set(S.fotos.map(f=>f.id));await addPhotos(fl,{semNome:true});
   {const nova=S.fotos.find(f=>!before.has(f.id));if(nova)openPhoto(nova.id);}}; // abre sempre a legenda (texto/voz) a seguir à foto
 /* PC: colar (Ctrl+V) e arrastar imagens para a pasta aberta */
 document.addEventListener('paste',e=>{
   if(cur.view!=='fracao'||document.querySelector('.modal-bg'))return;
   const files=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);
   if(!files.length)return;e.preventDefault();
-  const n=Date.now();addPhotos(files.map((f,k)=>new File([f],'recorte.png',{type:f.type||'image/png',lastModified:n+k})));toast(files.length===1?'Imagem colada':'Imagens coladas');});
+  const n=Date.now();addPhotos(files.map((f,k)=>new File([f],'recorte.png',{type:f.type||'image/png',lastModified:n+k})),{semNome:true});toast(files.length===1?'Imagem colada':'Imagens coladas');});
 document.addEventListener('dragover',e=>{if(cur.view==='fracao'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('drop');}});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop');});
 document.addEventListener('drop',e=>{document.body.classList.remove('drop');if(cur.view!=='fracao')return;e.preventDefault();
