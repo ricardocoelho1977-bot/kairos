@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <script>{let t="light";try{t=localStorage.getItem("app-tema")||t}catch(e){}document.documentElement.dataset.theme=t;if(t=="dark")document.querySelector("meta[name=theme-color]").content="#2b3440"}</script>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="stylos-192.png">
+<link rel="apple-touch-icon" href="stylos-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1355,7 +1355,7 @@ const coverHTML=(n,where)=>`<div class="book"><button class="cover${ptCls(n.pat)
 function shelf(msg){const el=$('#shelf'),fe=$('#folders');
   const path=fdPath(curFd);
   const up=path.length>1?path[path.length-2].id:'',here_=path[path.length-1];
-  $('#libTop').innerHTML=(here_?`<button type="button" class="iconbtn" data-go="${esc(up)}" aria-label="Voltar">${IC.back}</button><button type="button" class="iconbtn" data-go="" aria-label="Início" title="Início">${IC.home}</button>`:'<img class="logo" src="icon-192.png" alt="" width="40" height="40">')
+  $('#libTop').innerHTML=(here_?`<button type="button" class="iconbtn" data-go="${esc(up)}" aria-label="Voltar">${IC.back}</button><button type="button" class="iconbtn" data-go="" aria-label="Início" title="Início">${IC.home}</button>`:'<img class="logo" src="stylos-192.png" alt="" width="40" height="40">')
     +`<h1${here_?'':' translate="no"'}>${here_?`<span class="crumb"><button type="button" data-go="">Início</button>${path.slice(0,-1).map(f=>`<i>›</i><button type="button" data-go="${esc(f.id)}">${esc(f.name)}</button>`).join('')}<i>›</i></span>${esc(here_.name)}`:'Stylos'}</h1>`
     +'<button type="button" class="sync" data-sync></button><button type="button" class="iconbtn" data-tema></button>'
     +(here_?`<button type="button" class="iconbtn" data-fdedit="${esc(here_.id)}" aria-label="Opções da pasta" title="Opções da pasta">${IC.edit}</button>`:'');

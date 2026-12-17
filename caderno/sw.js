@@ -1,7 +1,7 @@
 /* Stylos: guarda a app no aparelho para abrir sem rede.
    Abre sempre da cópia guardada e atualiza-a em segundo plano. */
-const CACHE = 'caderno-v20';
-const APP = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'anteros.png'];
+const CACHE = 'caderno-v21';
+const APP = ['./', 'index.html', 'manifest.json', 'stylos-192.png', 'stylos-512.png', 'stylos-maskable.png', 'anteros.png'];
 // bibliotecas para exportar e importar PDF (guardadas para funcionarem sem rede)
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
