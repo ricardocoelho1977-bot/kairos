@@ -1881,7 +1881,7 @@ const GSCOPE='https://www.googleapis.com/auth/drive.file';
 const GAPI='https://www.googleapis.com/drive/v3/files',GUP='https://www.googleapis.com/upload/drive/v3/files';
 const FOLDER='application/vnd.google-apps.folder';
 const SY={state:'off',pulled:false,busy:false,remote:new Map(),remoteVer:null,fileId:null,fileOk:false,relink:false,docsChanged:false,
-  dirty:new Set(),unsaved:new Set(),enviados:[],tomb:new Set(),delq:[],err:'',timer:null,needRender:false,usage:null,lastUsage:0,dead:null,
+  dirty:new Set(),unsaved:new Set(),enviados:[],tomb:new Set(),seen:new Set(),repaired:false,delq:[],err:'',timer:null,needRender:false,usage:null,lastUsage:0,dead:null,
   ids:null,idsOk:false,tok:null,exp:0,client:null,gis:null};
 async function kvGet(k){try{if(!dbOK)return null;return await rq(store('kv','readonly').get(k));}catch(e){return null;}}
 function kvSet(k,v){dbPut('kv',v,k).catch(()=>{});}
@@ -1892,6 +1892,10 @@ function syncTomb(k){SY.tomb.add(k);kvSet('tomb',[...SY.tomb]);}
 function syncQueueDel(item){SY.delq.push(item);kvSet('delq',SY.delq);}
 /* um local ou uma obra deixa de existir: sai também do Drive */
 function syncForget(tomb,doc){syncTomb(tomb);syncQueueDel({doc});SY.dirty.delete(doc);saveDirty();}
+/* o que este aparelho já viu gravado no Drive: só isso pode ser dado como apagado noutro aparelho */
+function noteSeen(rem){const n=SY.seen.size;
+  for(const [k,d] of rem){SY.seen.add(k);if(d.tipo==='fr')(d.fotos||[]).forEach(r=>SY.seen.add('f:'+r.id));}
+  if(SY.seen.size!==n)kvSet('seen',[...SY.seen]);}
 function syncSoon(){clearTimeout(SY.timer);SY.timer=setTimeout(syncLoop,800);}
 
 /* ---------- Autorização Google (válida 1 hora; renovar exige um toque) ---------- */
@@ -2016,7 +2020,7 @@ function softRender(){
 setInterval(()=>{if(SY.needRender)softRender();setSyncState();},1500);
 
 async function initSync(){
-  SY.tomb=new Set((await kvGet('tomb'))||[]);SY.dirty=new Set((await kvGet('dirty'))||[]);SY.delq=(await kvGet('delq'))||[];
+  SY.tomb=new Set((await kvGet('tomb'))||[]);SY.dirty=new Set((await kvGet('dirty'))||[]);SY.delq=(await kvGet('delq'))||[];SY.seen=new Set((await kvGet('seen'))||[]);
   SY.fileId=(await kvGet('drvFile'))||null;
   if(await kvGet('drvOn')||tokOK())SY.state='on';
   setSyncState();
@@ -2026,7 +2030,6 @@ async function initSync(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncLoop();});
   setInterval(()=>{if(document.visibilityState==='visible')syncLoop();},60000);
   syncLoop();
-  setTimeout(repairAssets,8000);
 }
 
 /* ---------- Receber do Drive ---------- */
@@ -2064,17 +2067,21 @@ async function onRemote(rem,confirmed){
         if(!sameFoto(l,r)){l.nota=r.nota||'';l.ord=r.ord;if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
         if(await syncDel('fotos',l,r))changed=true;}}
     if(confirmed&&!SY.dirty.has(k)){ // fotos apagadas de vez noutro aparelho
-      for(const l of allFotos().filter(x=>x.fracaoId===id&&x.a&&!ids.has(x.id)&&!allRem.has(x.id))){await removeLocalAny(l.id);changed=true;}}
+      for(const l of allFotos().filter(x=>x.fracaoId===id&&x.a&&!ids.has(x.id)&&!allRem.has(x.id))){
+        if(SY.seen.has('f:'+l.id)){await removeLocalAny(l.id);changed=true;}else markDirty(k);}} // nunca esteve no Drive: volta a ser enviada
   }
   if(confirmed){ // locais / obras apagados de vez noutro aparelho
     for(const fr of allFracoes().filter(f=>f.sync&&!rem.has('fr_'+f.id)&&!SY.dirty.has('fr_'+f.id))){
+      if(!SY.seen.has('fr_'+fr.id)){fr.sync=false;await dbPut('fracoes',fr);continue;} // nunca esteve no Drive: volta a ser enviado
       for(const f of allFotos().filter(x=>x.fracaoId===fr.id))if(f.a)await removeLocalAny(f.id);
       if(!allFotos().some(f=>f.fracaoId===fr.id)){await dbDel('fracoes',fr.id);S.fracoes=S.fracoes.filter(x=>x.id!==fr.id);S.bin.fracoes=S.bin.fracoes.filter(x=>x.id!==fr.id);}else{fr.sync=false;}
       changed=true;}
     for(const o of S.obras.concat(S.bin.obras).filter(o=>o.sync&&!rem.has('obra_'+o.id)&&!SY.dirty.has('obra_'+o.id))){
+      if(!SY.seen.has('obra_'+o.id)){o.sync=false;await dbPut('obras',o);continue;}
       if(!allFracoes().some(f=>f.obraId===o.id)){await dbDel('obras',o.id);S.obras=S.obras.filter(x=>x.id!==o.id);S.bin.obras=S.bin.obras.filter(x=>x.id!==o.id);}else{o.sync=false;}
       changed=true;}
   }
+  if(confirmed)noteSeen(rem);
   if(changed){if(cur.view!=='home'&&cur.view!=='bin'&&!obraById(cur.obraId))go({view:'home'});else softRender();}
   setSyncState();
 }
@@ -2123,7 +2130,7 @@ async function writeDocs(){
     if((await gjson(GAPI+'/'+SY.fileId+'?fields=version')).version!==SY.remoteVer)return false;
     r=await gjson(GUP+'/'+SY.fileId+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':'application/json'},body});}
   else{const ids=await pastas();r=await gcreate({name:'kairos-dados.json',mimeType:'application/json',parents:[ids.dados],appProperties:{kairos:'dados'}},body);SY.fileId=r.id;kvSet('drvFile',r.id);}
-  SY.remoteVer=r.version;SY.docsChanged=false;SY.unsaved.clear();saveDirty();
+  SY.remoteVer=r.version;SY.docsChanged=false;SY.unsaved.clear();saveDirty();noteSeen(SY.remote);
   for(const [st,x] of SY.enviados.splice(0))if(!x.sync){x.sync=true;await dbPut(st,x);} // só agora existem no Drive
   if(SY.delq.some(it=>it.doc)){SY.delq.forEach(it=>{delete it.doc;});SY.delq=SY.delq.filter(it=>it.asset);kvSet('delq',SY.delq);}
   return true;
@@ -2152,6 +2159,7 @@ async function syncLoop(){
   let n=0;
   try{
     await pull();
+    if(!SY.repaired){SY.repaired=true;await repairAssets();} // uma vez por sessão, logo a seguir a receber os dados
     pushDocs();
     for(const f of allFotos().filter(f=>!f.a).sort((a,b)=>a.ts-b.ts)){
       const b=await getBlob(f.id);if(!b)continue;
@@ -2177,19 +2185,41 @@ async function syncLoop(){
   SY.busy=false;setSyncState();
   if(n&&!SY.err&&tokOK()&&navigator.onLine&&S.fotos.some(f=>!f.a))syncSoon(); // ainda há fotos por enviar
 }
-/* Reparação: fotos cujo ficheiro já não existe no Drive mas ainda estão neste aparelho voltam a ser enviadas */
+/* Reparação, com as fotos da Kairos que estão no Drive:
+   - as que já não existem no Drive mas ainda estão neste aparelho voltam a ser enviadas;
+   - as que estão no Drive mas em nenhum local (o local nunca chegou a ser gravado) voltam para a app,
+     num local com o nome do ficheiro. As que este aparelho já viu nos dados foram apagadas de propósito e ficam de fora. */
 async function repairAssets(){
-  if(SY.state!=='on'||!tokOK()||!navigator.onLine)return;
-  try{const have=new Set();let pt='';
-    do{const r=await gjson(GAPI+'?pageSize=1000&spaces=drive&fields=nextPageToken,files(id)&q='+encodeURIComponent("appProperties has { key='kairos' and value='foto' } and trashed=false")+(pt?'&pageToken='+encodeURIComponent(pt):''));
-      (r.files||[]).forEach(x=>have.add(x.id));pt=r.nextPageToken||'';}while(pt);
-    if(!have.size&&S.fotos.some(f=>f.a))return;
+  if(SY.state!=='on'||!tokOK()||!navigator.onLine||!SY.pulled)return;
+  try{const drv=[];let pt='';
+    do{const r=await gjson(GAPI+'?pageSize=1000&spaces=drive&fields=nextPageToken,files(id,name,parents,createdTime,size,appProperties,imageMediaMetadata(width,height))&q='+encodeURIComponent("appProperties has { key='kairos' and value='foto' } and trashed=false")+(pt?'&pageToken='+encodeURIComponent(pt):''));
+      drv.push(...(r.files||[]));pt=r.nextPageToken||'';}while(pt);
+    if(!drv.length&&S.fotos.some(f=>f.a))return;
+    const have=new Set(drv.map(x=>x.id));
     SY.dead=new Set();let n=0;
     for(const f of S.fotos){if(!f.a||have.has(f.a))continue;SY.dead.add(f.a);
       const b=await getBlob(f.id);if(!b)continue; // não está neste aparelho
       delete f.a;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);n++;}
     if(n){toast(n+' foto(s) a recuperar para o Drive…',4000);syncSoon();}
+    n=await adoptOrphans(drv);
+    if(n){toast(n+(n===1?' foto recuperada do Drive':' fotos recuperadas do Drive'),5000);softRender();}
   }catch(e){}
+}
+async function adoptOrphans(drv){
+  const ids=await pastas(),obraDe=new Map(Object.entries(ids.obras).map(([o,f])=>[f,o]));let n=0;
+  const noDrive=new Set();for(const [,d] of SY.remote)if(d.tipo==='fr')(d.fotos||[]).forEach(r=>noDrive.add(r.id));
+  for(const x of drv){const fid=(x.appProperties||{}).fid;
+    if(!fid||noDrive.has(fid)||fotoAny(fid)||SY.seen.has('f:'+fid)||SY.tomb.has('f:'+fid))continue;
+    const pai=(x.parents||[])[0];let obraId=obraDe.get(pai);
+    if(!obraId&&pai){try{obraId=((await gjson(GAPI+'/'+pai+'?fields=appProperties')).appProperties||{}).kobra;}catch(e){}if(obraId)obraDe.set(pai,obraId);}
+    const o=obraId&&obraById(obraId);if(!o)continue;
+    const nome=String(x.name||'').replace(new RegExp('_?'+fid+'\\.[a-z]+$','i'),'').replace(/_/g,' ').trim()||'Fotos recuperadas';
+    let fr=S.fracoes.find(f=>f.obraId===o.id&&f.nome.toLowerCase()===nome.toLowerCase());
+    if(!fr){fr={id:uid(),obraId:o.id,nome,criado:Date.now()};await dbPut('fracoes',fr);S.fracoes.push(fr);}
+    const t=parseInt(fid.slice(0,8),36),m=x.imageMediaMetadata||{};
+    const f={id:fid,obraId:o.id,fracaoId:fr.id,ts:t>1.6e12&&t<Date.now()+864e5?t:Date.parse(x.createdTime)||Date.now(),w:m.width||1200,h:m.height||1600,size:+x.size||0,nota:'',a:x.id};
+    await dbPut('fotos',f);S.fotos.push(f);markDirty('fr_'+fr.id);n++;}
+  return n;
 }
 async function getPhotoBlob(f){
   let b=await getBlob(f.id);if(b)return b;
