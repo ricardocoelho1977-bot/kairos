@@ -1881,15 +1881,17 @@ const GSCOPE='https://www.googleapis.com/auth/drive.file';
 const GAPI='https://www.googleapis.com/drive/v3/files',GUP='https://www.googleapis.com/upload/drive/v3/files';
 const FOLDER='application/vnd.google-apps.folder';
 const SY={state:'off',pulled:false,busy:false,remote:new Map(),remoteVer:null,fileId:null,fileOk:false,relink:false,docsChanged:false,
-  dirty:new Set(),unsaved:new Set(),tomb:new Set(),delq:[],err:'',timer:null,needRender:false,usage:null,lastUsage:0,dead:null,
+  dirty:new Set(),unsaved:new Set(),enviados:[],tomb:new Set(),delq:[],err:'',timer:null,needRender:false,usage:null,lastUsage:0,dead:null,
   ids:null,idsOk:false,tok:null,exp:0,client:null,gis:null};
 async function kvGet(k){try{if(!dbOK)return null;return await rq(store('kv','readonly').get(k));}catch(e){return null;}}
 function kvSet(k,v){dbPut('kv',v,k).catch(()=>{});}
-function markDirty(k){SY.dirty.add(k);kvSet('dirty',[...SY.dirty]);}
+/* o que ainda não está gravado no Drive (incluindo o que está a meio do envio) fica guardado no aparelho */
+function saveDirty(){kvSet('dirty',[...SY.dirty,...SY.unsaved]);}
+function markDirty(k){SY.dirty.add(k);saveDirty();}
 function syncTomb(k){SY.tomb.add(k);kvSet('tomb',[...SY.tomb]);}
 function syncQueueDel(item){SY.delq.push(item);kvSet('delq',SY.delq);}
 /* um local ou uma obra deixa de existir: sai também do Drive */
-function syncForget(tomb,doc){syncTomb(tomb);syncQueueDel({doc});SY.dirty.delete(doc);kvSet('dirty',[...SY.dirty]);}
+function syncForget(tomb,doc){syncTomb(tomb);syncQueueDel({doc});SY.dirty.delete(doc);saveDirty();}
 function syncSoon(){clearTimeout(SY.timer);SY.timer=setTimeout(syncLoop,800);}
 
 /* ---------- Autorização Google (válida 1 hora; renovar exige um toque) ---------- */
@@ -1926,7 +1928,8 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sy
 /* ---------- Pedidos ao Drive ---------- */
 async function gfetch(url,opt={}){
   if(!tokOK())throw {code:'auth'};
-  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+SY.tok})}));
+  // sem resposta (rede fraca na obra): desiste ao fim de 30 s, ou de 5 min num envio de ficheiro, para a sincronização não ficar parada
+  let r;try{r=await fetch(url,Object.assign({},opt,{signal:AbortSignal.timeout(opt.body instanceof Blob?300000:30000),headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+SY.tok})}));}catch(e){throw {code:'net'};}
   if(r.status===401){dropTok();throw {code:'auth'};}
   if(!r.ok){let rs=[];try{const j=await r.json();rs=((j.error&&j.error.errors)||[]).map(x=>x.reason);}catch(e){}
     if(rs.includes('storageQuotaExceeded'))throw {code:'quota'};
@@ -1984,7 +1987,7 @@ async function dataFile(){
   if(prev&&id!==prev)SY.relink=true; // o ficheiro de dados mudou: não apagar nada localmente e voltar a enviar tudo
   SY.fileId=id;SY.fileOk=true;kvSet('drvFile',id);return id;
 }
-function markAllDirty(){markDirty('cfg');S.obras.concat(S.bin.obras).forEach(o=>SY.dirty.add('obra_'+o.id));allFracoes().forEach(f=>SY.dirty.add('fr_'+f.id));kvSet('dirty',[...SY.dirty]);}
+function markAllDirty(){markDirty('cfg');S.obras.concat(S.bin.obras).forEach(o=>SY.dirty.add('obra_'+o.id));allFracoes().forEach(f=>SY.dirty.add('fr_'+f.id));saveDirty();}
 
 /* ---------- Estado mostrado no cabeçalho ---------- */
 function syncLabel(){
@@ -1995,10 +1998,10 @@ function syncLabel(){
 }
 function syncLabelFull(){
   if(SY.state!=='on')return '☁ Ligar ao Google Drive';
-  const pend=S.fotos.filter(f=>!f.a).length;
+  const pend=S.fotos.filter(f=>!f.a).length,mud=SY.dirty.size+SY.unsaved.size;
   if(SY.err)return '⚠ '+SY.err;
-  if(!navigator.onLine)return pend?`Sem rede · ${pend} por enviar`:'Sem rede · guardado no aparelho';
-  if(!tokOK())return pend?`Toque para sincronizar · ${pend} por enviar`:'Toque para sincronizar';
+  if(!navigator.onLine)return pend?`Sem rede · ${pend} por enviar`:mud?'Sem rede · alterações por enviar':'Sem rede · guardado no aparelho';
+  if(!tokOK())return pend?`Toque para sincronizar · ${pend} por enviar`:mud?'Toque para sincronizar · alterações por enviar':'Toque para sincronizar';
   if(pend)return `A enviar ${pend} foto${pend===1?'':'s'}…`;
   if(SY.busy||SY.dirty.size||!SY.pulled)return 'A sincronizar…';
   return '☁ Sincronizado';
@@ -2088,27 +2091,27 @@ async function pull(){
 }
 
 /* ---------- Enviar para o Drive ---------- */
-function setDoc(k,d){SY.remote.set(k,d);SY.docsChanged=true;SY.dirty.delete(k);SY.unsaved.add(k);kvSet('dirty',[...SY.dirty]);}
-function requeue(){SY.unsaved.forEach(k=>SY.dirty.add(k));SY.unsaved.clear();SY.docsChanged=false;kvSet('dirty',[...SY.dirty]);}
+function setDoc(k,d){SY.remote.set(k,d);SY.docsChanged=true;SY.dirty.delete(k);SY.unsaved.add(k);}
+function requeue(){SY.unsaved.forEach(k=>SY.dirty.add(k));SY.unsaved.clear();SY.enviados=[];SY.docsChanged=false;saveDirty();}
 function pushCfg(){const d={tipo:'cfg'};for(const k of CFG_SYNC)if(S.cfg[k]!==undefined)d[k]=S.cfg[k];setDoc('cfg',d);}
-async function pushObra(o){
+function pushObra(o){
   setDoc('obra_'+o.id,{tipo:'obra',nome:o.nome,cliente:o.cliente||'',local:o.local||'',tecnico:o.tecnico||'',visitaN:o.visitaN||'',visitaEstado:o.visitaEstado||'',intervenientes:o.intervenientes||[],criado:o.criado||Date.now(),atualizado:o.atualizado||Date.now(),del:o.del||0,grp:o.grp||''});
-  o.sync=true;await dbPut('obras',o);}
-async function pushFr(fr){const k='fr_'+fr.id;const rem=SY.remote.get(k);
+  SY.enviados.push(['obras',o]);}
+function pushFr(fr){const k='fr_'+fr.id;const rem=SY.remote.get(k);
   const map=new Map();
   ((rem&&rem.fotos)||[]).forEach(r=>{if(SY.tomb.has('f:'+r.id))return;const l=fotoAny(r.id);if(l&&l.fracaoId!==fr.id)return;map.set(r.id,r);});
   allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,ord:f.ord,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',del:f.del||0,grp:f.grp||''}));
   setDoc(k,{tipo:'fr',obraId:fr.obraId,nome:fr.nome,notas:fr.notas||'',notasEm:fr.notasEm||0,criado:fr.criado||Date.now(),del:fr.del||0,grp:fr.grp||'',fotos:[...map.values()].sort(porOrdem)});
-  fr.sync=true;await dbPut('fracoes',fr);}
-async function flushFrs(){
+  SY.enviados.push(['fracoes',fr]);}
+function flushFrs(){
   for(const fr of allFracoes().filter(f=>!f.sync||SY.dirty.has('fr_'+f.id))){
-    const o=obraAny(fr.obraId);if(o&&!o.sync)await pushObra(o);
-    await pushFr(fr);}
+    const o=obraAny(fr.obraId);if(o&&!o.sync)pushObra(o);
+    pushFr(fr);}
 }
-async function pushDocs(){
+function pushDocs(){
   if(SY.dirty.has('cfg')||!SY.remote.has('cfg'))pushCfg();
-  for(const o of S.obras.concat(S.bin.obras).filter(o=>!o.sync||SY.dirty.has('obra_'+o.id)))await pushObra(o);
-  await flushFrs();
+  for(const o of S.obras.concat(S.bin.obras).filter(o=>!o.sync||SY.dirty.has('obra_'+o.id)))pushObra(o);
+  flushFrs();
   for(const it of SY.delq)if(it.doc&&SY.remote.has(it.doc)){SY.remote.delete(it.doc);SY.docsChanged=true;}
 }
 /* grava kairos-dados.json; devolve false se outro aparelho o alterou entretanto */
@@ -2120,11 +2123,12 @@ async function writeDocs(){
     if((await gjson(GAPI+'/'+SY.fileId+'?fields=version')).version!==SY.remoteVer)return false;
     r=await gjson(GUP+'/'+SY.fileId+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':'application/json'},body});}
   else{const ids=await pastas();r=await gcreate({name:'kairos-dados.json',mimeType:'application/json',parents:[ids.dados],appProperties:{kairos:'dados'}},body);SY.fileId=r.id;kvSet('drvFile',r.id);}
-  SY.remoteVer=r.version;SY.docsChanged=false;SY.unsaved.clear();
+  SY.remoteVer=r.version;SY.docsChanged=false;SY.unsaved.clear();saveDirty();
+  for(const [st,x] of SY.enviados.splice(0))if(!x.sync){x.sync=true;await dbPut(st,x);} // só agora existem no Drive
   if(SY.delq.some(it=>it.doc)){SY.delq.forEach(it=>{delete it.doc;});SY.delq=SY.delq.filter(it=>it.asset);kvSet('delq',SY.delq);}
   return true;
 }
-async function commit(){for(let i=0;i<3;i++){if(await writeDocs())return;requeue();await pull();await pushDocs();}throw {code:'conflict'};}
+async function commit(){for(let i=0;i<3;i++){if(await writeDocs())return;requeue();await pull();pushDocs();}throw {code:'conflict'};}
 async function uploadFoto(f,b){
   const fr=fracAny(f.fracaoId);
   return (await gcreate({name:safeName(fr?fr.nome:'Local')+'_'+f.id+'.jpg',parents:[await pastaObra(f.obraId)],appProperties:{kairos:'foto',fid:f.id}},
@@ -2148,27 +2152,28 @@ async function syncLoop(){
   let n=0;
   try{
     await pull();
-    await pushDocs();
+    pushDocs();
     for(const f of allFotos().filter(f=>!f.a).sort((a,b)=>a.ts-b.ts)){
       const b=await getBlob(f.id);if(!b)continue;
       f.a=await uploadFoto(f,b);await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);setSyncState();
-      if(++n%8===0){await flushFrs();await commit();}}
+      if(++n%8===0){flushFrs();await commit();}}
+    pushDocs();await commit(); // locais, notas e fotos ficam no Drive antes dos originais, que são pesados
     if(!dadosMoveis()){let k=0;
       for(const f of allFotos().filter(f=>f.a&&!f.ao&&f.oType).sort((a,b)=>a.ts-b.ts)){
         const b=await getBlob(f.id+'_o');if(!b)continue;
         f.ao=await uploadOrig(f,b);await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);
-        if(++k%4===0){await flushFrs();await commit();}}}
+        if(++k%4===0){flushFrs();await commit();}}}
     // fotos apagadas de vez: vão para o lixo do Drive (só depois de todas as fotos estarem enviadas)
     if(!allFotos().some(f=>!f.a)&&SY.delq.some(it=>it.asset)){
       for(const it of SY.delq.filter(x=>x.asset)){
         try{await gfetch(GAPI+'/'+it.asset,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});}catch(e){if(e.code!=='404'&&e.code!=='http')throw e;}
         delete it.asset;}
       SY.delq=SY.delq.filter(it=>it.asset||it.doc);kvSet('delq',SY.delq);}
-    await pushDocs();
+    pushDocs();
     await commit();
     SY.err='';
   }catch(e){requeue();const c=e&&e.code;
-    SY.err=c==='quota'?'Google Drive cheio: liberte espaço no Drive':(c==='auth'||c==='rate'||c==='conflict'||!navigator.onLine)?'':'Erro no Google Drive'+(e&&e.status?' ('+e.status+')':'')+'. Toque para tentar outra vez';}
+    SY.err=c==='quota'?'Google Drive cheio: liberte espaço no Drive':(c==='auth'||c==='rate'||c==='conflict'||c==='net'||!navigator.onLine)?'':'Erro no Google Drive'+(e&&e.status?' ('+e.status+')':'')+'. Toque para tentar outra vez';}
   SY.busy=false;setSyncState();
   if(n&&!SY.err&&tokOK()&&navigator.onLine&&S.fotos.some(f=>!f.a))syncSoon(); // ainda há fotos por enviar
 }
