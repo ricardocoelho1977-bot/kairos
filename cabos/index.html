@@ -23,7 +23,7 @@ header img{border-radius:9px;flex:none}header h1{flex:1;font-size:21px;letter-sp
 .iconbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;display:grid;place-items:center}.iconbtn svg{width:24px;height:24px}
 .btn{min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600}
 .iconbtn:hover,.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.btn.danger{color:var(--danger)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 main{max-width:1180px;margin:auto;padding:16px 16px 96px}
 .seg{display:flex;gap:4px;padding:4px;background:var(--sunk);border-radius:8px}
 .seg button{flex:1;min-height:44px;border:0;border-radius:6px;background:none;color:var(--muted);font-weight:600;padding:6px}
@@ -54,7 +54,7 @@ tr.no{color:var(--muted)}td.bad{color:var(--danger);font-weight:600}
 #cmp tr.on{background:var(--accent-soft);color:var(--ink)}#cmp tr.on th button{background:var(--accent);color:var(--accent-ink)}
 .erro{background:var(--danger-soft);border-radius:8px;padding:10px 14px;font-size:15px}.erro:empty{display:none}.erro .btn{display:block;margin-top:8px}
 .lead{margin:4px 0 10px;color:var(--muted);font-size:15px}
-#ed input{min-height:44px;text-align:right}#ed td:first-of-type{padding-left:0}#ed input.q{background:var(--warn-soft)}
+#ed td.q{background:var(--warn-soft)}
 #bar{position:fixed;inset:auto 0 0;z-index:4;background:var(--card);border-top:3px solid var(--accent);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;border-inline:0;border-bottom:0;width:100%;text-align:left}
 #bar b{font:800 24px/1 var(--f-head);flex:1}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;z-index:9;max-width:90vw;display:flex;align-items:center;gap:12px}#toast:empty{display:none}
@@ -96,11 +96,9 @@ tr.no{color:var(--muted)}td.bad{color:var(--danger);font-weight:600}
 
 <div id="cabos" hidden><section class="panel" style="max-width:640px">
  <label for="ecabo">Cabo</label><select id="ecabo"></select>
- <div id="meu" class="form" style="margin-top:14px"><div class="w"><label for="nome">Nome do cabo</label><input id="nome" autocomplete="off"></div><div class="w"><label for="tipo">Condutor e isolamento</label><select id="tipo"><option value="cuX">Cabo de cobre, XLPE ou EPR (90 °C)</option><option value="alX">Cabo de alumínio, XLPE ou EPR (90 °C)</option><option value="cuP">Fio de cobre, isolamento a 70 °C</option></select></div><div class="w"><label for="base">Queda indicada para</label><select id="base"><option value="tri">Trifásico</option><option value="mono">Monofásico</option></select></div></div>
  <div class="warn" id="enota" style="margin-top:14px"></div>
  <table id="ed" style="margin:14px 0"><thead><tr><th>mm²</th><th>Queda (V/A·km)</th><th>Iz (A)</th></tr></thead><tbody></tbody></table>
- <div class="acts"><button class="btn primary" id="novo" type="button">Criar cabo a partir deste</button><button class="btn" id="repor" type="button">Repor valores da folha</button><button class="btn danger" id="apagar" type="button">Apagar cabo</button></div>
- <small>O Iz desta tabela só conta com o modo de instalação «Iz da tabela do cabo». As alterações ficam guardadas só neste aparelho.</small>
+ <small>O Iz desta tabela só conta com o modo de instalação «Iz da tabela do cabo».</small>
 </section></div>
 </main>
 <button id="bar" type="button" aria-label="Ver resultado"></button><div id="toast" role="status"></div>
@@ -149,19 +147,20 @@ const AG=[[1,.8,.7,.65,.6,.57,.54,.52,.5,.45,.45,.45],[1,.85,.79,.75,.73,.72,.72
 const RS={.7:1.13,1:1,1.5:.86,2:.76,2.5:.7};
 const TC=[20,25,30,35,40,45,50,55,60],TF={cuX:[1.07,1.04,1,.96,.91,.87,.82,.76,.71],cuP:[1.12,1.06,1,.94,.87,.79,.71,.61,.5],solo:[1,.96,.93,.89,.85,.8,.76,.71,.65]};TF.alX=TF.cuX;
 const CAL=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,350,400,450,500,630,800,1000,1250,1600];
-const INI={tab:'calc',sis:'tri',U:'400',L:'40',cabo:'SZ1-K (AS+)',In:40,Ib:'32',dU:'5',qm:'0',n:1,k2:'d',modo:'B',oc:0,tp:'',rs:1,sec:null,ed:{},meus:[]};
+const INI={tab:'calc',sis:'tri',U:'400',L:'40',cabo:'SZ1-K (AS+)',In:40,Ib:'32',dU:'5',qm:'0',n:1,k2:'d',modo:'B',oc:0,tp:'',rs:1,sec:null};
 let S={...INI};const KEY='calculo-cabos';
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
-/* nomes guardados por versões anteriores */
-const semCos=s=>s.replace(/ \(cos φ [\d,]+\)$/,'');S.cabo=semCos(S.cabo);S.ed=Object.fromEntries(Object.entries(S.ed).map(([k,v])=>[semCos(k),v]));
-S.meus.forEach(m=>m.tipo??='cuX');if(typeof S.k2==='number')S.k2=S.k2===1.6?'f':'d';
+/* estado de versões anteriores: nomes com cos φ, e tabelas alteradas ou criadas, que deixaram de existir */
+S.cabo=S.cabo.replace(/ \(cos φ [\d,]+\)$/,'');
+if(S.modo==='cat'&&(Object.keys(S.ed||{}).length||S.meus?.length))S.modo=INI.modo;
+delete S.ed;delete S.meus;if(typeof S.k2==='number')S.k2=S.k2===1.6?'f':'d';
 if(!['3','5','6','8'].includes(S.dU))S.dU=INI.dU;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const s=String(v).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
 const f=(v,d=1)=>v==null||!isFinite(v)?'—':v.toLocaleString('pt-PT',{maximumFractionDigits:d,minimumFractionDigits:0,useGrouping:false});
 const fx=v=>v==null?'—':v.toLocaleString('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const todos=()=>[...FOLHA.map(c=>({...c,...S.ed[c.id]})),...S.meus],acha=id=>todos().find(c=>c.id===id)||todos()[0];
+const acha=id=>FOLHA.find(c=>c.id===id)||FOLHA.find(c=>c.id===INI.cabo);
 const EPS=1e-9;
 
 /* ---- cálculo ---- */
@@ -211,7 +210,7 @@ function calc(){
   R.innerHTML=`<div class="top"><div class="big" style="font-size:36px">Nenhuma secção serve</div></div><p class="lead">${dica} Toca numa secção da tabela para ver o que falha.</p>`;$('#bar').innerHTML='<b>Nenhuma serve</b>';copia='';return}
  const parc=r.ok&&(r.okQ===null||!r.okP),cl=!r.ok?'no':parc?'wa':'',est=!r.ok?'Não cumpre':r.ok&&!r.okP?'Só em feixe':parc?'Queda por verificar':'Cumpre',nm=(p.n>1?p.n+' × ':'')+f(r.s)+' mm²';
  const av=[];
- if(c.q?.[r.s]&&!S.ed[c.id]&&(c.q[r.s][0]==='z'||p.modo==='cat'))av.push(`Confirma no catálogo o valor de ${f(r.s)} mm² deste cabo: ${c.q[r.s][1]}.`);
+ if(c.q?.[r.s]&&(c.q[r.s][0]==='z'||p.modo==='cat'))av.push(`Confirma no catálogo o valor de ${f(r.s)} mm² deste cabo: ${c.q[r.s][1]}.`);
  if(c.id==='XV'&&p.sis==='tri')av.push('As quedas do XV na folha parecem ser monofásicas. Em trifásico, o resultado fica cerca de 15 % acima do real, do lado da segurança.');
  if(p.n>1)av.push('Os condutores em paralelo têm de ter o mesmo material, secção e comprimento, sem derivações (523.6).');
  if(!r.okP)av.push(`Em paralelo, até ${c.tipo==='alX'?70:50} mm² só é permitido no mesmo cabo ou com os condutores agrupados em feixe (523.6).`);
@@ -227,14 +226,12 @@ function calc(){
  $('#bar').innerHTML=`<b>${nm}</b><span class="tag ${cl}">${est}</span>`;
  copia=[`Cabo ${c.nome}: ${nm} (${est.toLowerCase()})`,`${p.sis==='tri'?'Trifásico':'Monofásico / CC'}, ${f(p.U)} V, ${f(p.L)} m`,`Ib ${f(p.Ib)} A, In ${f(p.In)} A, Iz ${f(r.iz)} A`,`Modo de instalação: ${MODOS[p.modo].nome}. ${dIz}`,`I2 ${f(p.k2*p.In,2)} A, 1,45 × Iz ${f(1.45*r.iz,2)} A`,r.pc==null?'Queda de tensão: por verificar':`Queda de tensão: ${fx(r.pc)} % ${p.qm?` + ${f(p.qm,2)} % a montante`:''} (máximo ${p.dU} %), ${fx(p.U-r.queda)} V na carga`].join('\n');
 }
-const opts=()=>todos().map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
-function editor(){
- const c=acha(S.cabo),meu=S.meus.includes(c);
+const opts=()=>FOLHA.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+function tabela(){
+ const c=acha(S.cabo);
  $('#ecabo').innerHTML=opts();$('#ecabo').value=c.id;
- $('#meu').hidden=$('#apagar').hidden=!meu;$('#repor').hidden=meu||!S.ed[c.id];
- $('#nome').value=c.nome;$('#base').value=c.base;$('#tipo').value=c.tipo;
- $('#enota').innerHTML=c.q&&!S.ed[c.id]?Object.entries(c.q).map(([s,q])=>`<p>Confirma no catálogo ${f(+s)} mm²: ${q[1]}.</p>`).join(''):'';
- $('#ed tbody').innerHTML=SEC.map((s,i)=>`<tr><th scope="row">${f(s)}</th>`+['z','iz'].map(k=>`<td><input id="${k}${i}" data-k="${k}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${k==='z'?'Queda':'Iz'} de ${f(s)} mm²" class="${c.q?.[s]?.[0]===k&&!S.ed[c.id]?'q':''}" value="${c[k][i]?f(c[k][i],4):''}"></td>`).join('')+'</tr>').join('');
+ $('#enota').innerHTML=c.q?Object.entries(c.q).map(([s,q])=>`<p>Confirma no catálogo ${f(+s)} mm²: ${q[1]}.</p>`).join(''):'';
+ $('#ed tbody').innerHTML=SEC.map((s,i)=>`<tr><th scope="row">${f(s)}</th>`+['z','iz'].map(k=>`<td${c.q?.[s]?.[0]===k?' class="q"':''}>${c[k][i]?f(c[k][i],4):'—'}</td>`).join('')+'</tr>').join('');
 }
 function tudo(){
  save();
@@ -243,7 +240,7 @@ function tudo(){
  $('#todas').textContent=todas?'Ver menos secções':'Ver todas as secções';
  for(const[a,k]of[['sis','sis'],['n','n']])$$(`[data-${a}]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[a]===String(S[k])));
  if(S.tab==='calc'){$('#cabo').innerHTML=opts();$('#cabo').value=acha(S.cabo).id;{const c=acha(S.cabo);$('#modo').innerHTML=Object.entries(MODOS).filter(([k,m])=>k==='cat'||IZ[c.tipo][m.t]).map(([k,m])=>`<option value="${k}">${m.nome}</option>`).join('');$('#modo').value=modoDe(c);$('#solo').hidden=MODOS[modoDe(c)].t!=='D'}for(const i of['U','L','dU','qm','Ib','In','k2','oc','tp','rs']){const e=$('#'+i);if(e!==document.activeElement||e.tagName==='SELECT')e.value=S[i]}calc()}
- else editor();
+ else tabela();
 }
 const aviso=t=>{$('#toast').textContent=t;clearTimeout(aviso.t);aviso.t=setTimeout(()=>$('#toast').textContent='',2600)};
 const tema=()=>{const d=document.documentElement.dataset.theme==='dark',b=$('#tema');b.innerHTML=ico(d?'sun':'moon');b.ariaLabel=b.title=d?'Mudar para claro':'Mudar para escuro';$('meta[name=theme-color]').content=d?'#2b3440':'#ffffff'};
@@ -260,16 +257,6 @@ $('#rs').onchange=e=>{S.rs=+e.target.value;tudo()};
 $('#dU').onchange=e=>{S.dU=e.target.value;tudo()};
 $('#todas').onclick=()=>{todas=!todas;tudo()};
 $('#cabo').onchange=$('#ecabo').onchange=e=>{S.cabo=e.target.value;S.sec=null;tudo()};
-/* alterar um cabo da folha guarda uma cópia; os teus alteram-se diretamente */
-const mexe=fn=>{const c=acha(S.cabo);let a=S.meus.find(m=>m.id===c.id);if(!a)a=S.ed[c.id]??={z:[...c.z],iz:[...c.iz]};fn(a);save()};
-$('#ed').onchange=e=>{const t=e.target,v=t.value.trim()===''?null:num(t.value),mau=v!==null&&!(v>=0);t.setAttribute('aria-invalid',mau);if(mau)return aviso('Escreve um número ou deixa vazio');mexe(a=>a[t.dataset.k][+t.dataset.i]=v||null);if(t.dataset.k==='iz'&&S.modo!=='cat'){S.modo='cat';save();aviso('O cálculo passa a usar o Iz desta tabela')}t.classList.remove('q');$('#repor').hidden=S.meus.some(m=>m.id===S.cabo)};
-$('#nome').onchange=e=>{mexe(a=>a.nome=e.target.value.trim()||'Sem nome');editor()};
-$('#base').onchange=e=>mexe(a=>a.base=e.target.value);
-$('#tipo').onchange=e=>mexe(a=>a.tipo=e.target.value);
-$('#novo').onclick=()=>{const c=acha(S.cabo),m={id:'m'+Date.now(),nome:c.nome+' (cópia)',base:c.base,tipo:c.tipo,z:[...c.z],iz:[...c.iz]};S.meus.push(m);S.cabo=m.id;S.sec=null;tudo();$('#nome').focus();$('#nome').select()};
-let arm=null;
-for(const[id,fn]of[['repor',()=>{delete S.ed[S.cabo]}],['apagar',()=>{S.meus=S.meus.filter(m=>m.id!==S.cabo);S.cabo=INI.cabo}]]){
- const b=$('#'+id),t=b.textContent;b.onclick=()=>{if(arm!==id){arm=id;b.textContent='Toca outra vez para confirmar';setTimeout(()=>{arm=null;b.textContent=t},3000);return}arm=null;b.textContent=t;fn();S.sec=null;tudo()}}
 $('#tema').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('app-tema',t)}catch(e){}tema()};
 $('#bar').onclick=()=>$('#res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 document.addEventListener('click',async e=>{
