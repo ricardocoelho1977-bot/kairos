@@ -253,9 +253,9 @@ $('form').onsubmit=e=>e.preventDefault();
 /* Ib e In ajustam-se um ao outro. Se a proteção acabou de ser escolhida, o Ib escrito a seguir não a baixa. */
 let fixa=false;
 $('#Ib').oninput=e=>{S.Ib=e.target.value.trim();if(!fixa||num(S.Ib)>S.In){S.In=calibre();fixa=false}S.sec=null;tudo()};
-$('#Ib').onchange=()=>fixa=false;
+$('#Ib').onblur=()=>fixa=false;
 for(const i of['U','L','qm'])$('#'+i).oninput=e=>{S[i]=e.target.value.trim();tudo()};
-$('#In').onchange=e=>{S.In=+e.target.value;S.Ib=e.target.value;fixa=true;S.sec=null;tudo()};$('#k2').onchange=e=>{S.k2=e.target.value;tudo()};
+$('#In').onchange=e=>{S.In=+e.target.value;S.Ib=$('#Ib').value=e.target.value;fixa=true;S.sec=null;tudo()};$('#k2').onchange=e=>{S.k2=e.target.value;tudo()};
 $('#oc').innerHTML=[0,1,2,3,4,5,6,7,8].map(v=>`<option value="${v}">${v||'Nenhum'}</option>`).join('');
 $('#tp').innerHTML='<option value="">Normal: 30 °C no ar, 20 °C no solo</option>'+TC.map(v=>`<option value="${v}">${v} °C</option>`).join('');
 $('#modo').onchange=e=>{S.modo=e.target.value;S.sec=null;tudo()};$('#oc').onchange=e=>{S.oc=+e.target.value;tudo()};$('#tp').onchange=e=>{S.tp=e.target.value;tudo()};
