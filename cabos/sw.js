@@ -1,6 +1,6 @@
 /* Cálculo de Cabos: guarda a app no aparelho para abrir sem rede.
    Abre sempre da cópia guardada e atualiza-a em segundo plano. */
-const CACHE = 'cabos-v2';
+const CACHE = 'cabos-v3';
 const APP = ['./', 'index.html', 'manifest.json', 'cabos-192.png', 'cabos-512.png', 'cabos-maskable.png'];
 
 self.addEventListener('install', e => {

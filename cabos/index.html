@@ -93,7 +93,7 @@ tr.no{color:var(--muted)}td.bad{color:var(--danger);font-weight:600}
 
 <div id="cabos" hidden><section class="panel" style="max-width:640px">
  <label for="ecabo">Cabo</label><select id="ecabo"></select>
- <div id="meu" class="form" style="margin-top:14px"><div class="w"><label for="nome">Nome do cabo</label><input id="nome" autocomplete="off"></div><div><label for="base">Queda indicada para</label><select id="base"><option value="tri">Trifásico</option><option value="mono">Monofásico</option></select></div><div><label for="cos">cos φ</label><input id="cos" inputmode="decimal"></div></div>
+ <div id="meu" class="form" style="margin-top:14px"><div class="w"><label for="nome">Nome do cabo</label><input id="nome" autocomplete="off"></div><div class="w"><label for="base">Queda indicada para</label><select id="base"><option value="tri">Trifásico</option><option value="mono">Monofásico</option></select></div></div>
  <div class="warn" id="enota" style="margin-top:14px"></div>
  <table id="ed" style="margin:14px 0"><thead><tr><th>mm²</th><th>Queda (V/A·km)</th><th>Iz (A)</th></tr></thead><tbody></tbody></table>
  <div class="acts"><button class="btn primary" id="novo" type="button">Criar cabo a partir deste</button><button class="btn" id="repor" type="button">Repor valores da folha</button><button class="btn danger" id="apagar" type="button">Apagar cabo</button></div>
@@ -105,27 +105,25 @@ tr.no{color:var(--muted)}td.bad{color:var(--danger);font-weight:600}
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300],N0=null;
-const Z1=[29.37,17.62,10.93,7.288,4.218,2.672,1.723,1.224,.852,.601,.455,.356,.285,.234,.177,.142];
 const IF=[17,25,34,44,61,82,110,135,165,210,260,300,350,400,475,545],IR=[20,26,36,46,65,87,110,137,167,214,271,314,363,415,490,563],IS=[20,28,38,49,68,91,115,143,174,223,271,314,359,409,489,563];
-const cabo=(nome,cos,z,iz,x)=>({id:nome,nome,cos,z,iz,base:'tri',...x});
-/* Valores da folha de cálculo. z em V/A·km, iz em A, por ordem de SEC. q: secções com valor a confirmar. */
+const cabo=(nome,z,iz,x)=>({id:nome,nome,z,iz,base:'tri',...x});
+/* Valores da folha de cálculo. z em V/A·km (a cos φ 0,8, exceto o XTCuZ1-K, que na folha parece estar a 1), iz em A, por ordem de SEC. q: secções com valor a confirmar. */
 const FOLHA=[
-cabo('XV',.8,[24.8,15.2,9.51,6.38,3.83,2.44,1.57,1.15,.87,.623,.469,.387,.329,.227,.228,.189],[24,32,42,53,73,96,130,160,195,247,305,355,407,469,551,902],{base:'mono',q:{185:['z','a queda (0,227) é menor do que a do 240 mm²'],300:['iz','Iz (902 A) dá um salto grande face aos 551 A do 240 mm²']}}),
-cabo('FXG/RZ1-K (cos φ 1)',1,[29.4,17.6,10.9,7.29,4.22,2.67,1.72,1.22,...Z1.slice(8)],IF),
-cabo('FXG/RZ1-K (cos φ 0,8)',.8,[23.6,14.199,8.87,5.95,3.48,2.24,1.48,1.07,.773,.568,.449,.368,.311,.27,.223,.193],IF),
-cabo('RC4Z1-K (cos φ 1)',1,[29.374,...Z1.slice(1)],IR),
-cabo('RC4Z1-K (cos φ 0,8)',.8,[23.61,14.2,8.839,5.919,3.458,2.218,1.458,1.057,.788,.581,.46,.378,.321,.279,.23,.199],IR),
-cabo('SZ1-K (AS+) (cos φ 1)',1,Z1,IS),
-cabo('SZ1-K (AS+) (cos φ 0,8)',.8,[23.65,14.24,8.879,5.955,3.489,2.244,1.478,1.074,.773,.569,.45,.368,.312,.27,.223,.194],IS),
-cabo('LXV / RV AL',.8,[N0,N0,N0,N0,N0,3.498,2.234,1.639,1.233,.876,.654,.534,.449,.373,.303,N0],[N0,N0,N0,N0,N0,66,88,100,125,160,200,235,290,335,390,N0],{al:true}),
-cabo('FXV / RV-K',.8,[23.65,14.197,8.838,5.95,3.484,2.24,1.476,1.073,.773,.568,.449,.368,.311,.27,.223,.193],[20,28,38,48,64,86,120,145,185,230,285,335,385,450,535,615]),
-cabo('XTCuZ1-K',1,[N0,17.7,11,7.32,4.23,2.68,1.73,1.23,.86,.603,.457,.357,.286,.235,.178,.142],[N0,25,35,46,64,88,117,147,180,233,285,333,386,444,528,612]),
-cabo('Fio 07Z1-K',1,Array(16).fill(N0),[15,21,27,36,50,66,84,104,125,160,194,N0,N0,N0,N0,N0]),
-cabo('Fio H07Z1-K',1,Array(16).fill(N0),[12,17,22,29,40,53,59,86,103,148,180,207,236,268,315,N0],{q:{25:['iz','Iz (59 A) está muito perto dos 53 A do 16 mm² e longe dos 86 A do 35 mm²']}})];
+cabo('XV',[24.8,15.2,9.51,6.38,3.83,2.44,1.57,1.15,.87,.623,.469,.387,.329,.227,.228,.189],[24,32,42,53,73,96,130,160,195,247,305,355,407,469,551,902],{base:'mono',q:{185:['z','a queda (0,227) é menor do que a do 240 mm²'],300:['iz','Iz (902 A) dá um salto grande face aos 551 A do 240 mm²']}}),
+cabo('FXG/RZ1-K',[23.6,14.199,8.87,5.95,3.48,2.24,1.48,1.07,.773,.568,.449,.368,.311,.27,.223,.193],IF),
+cabo('RC4Z1-K',[23.61,14.2,8.839,5.919,3.458,2.218,1.458,1.057,.788,.581,.46,.378,.321,.279,.23,.199],IR),
+cabo('SZ1-K (AS+)',[23.65,14.24,8.879,5.955,3.489,2.244,1.478,1.074,.773,.569,.45,.368,.312,.27,.223,.194],IS),
+cabo('LXV / RV AL',[N0,N0,N0,N0,N0,3.498,2.234,1.639,1.233,.876,.654,.534,.449,.373,.303,N0],[N0,N0,N0,N0,N0,66,88,100,125,160,200,235,290,335,390,N0],{al:true}),
+cabo('FXV / RV-K',[23.65,14.197,8.838,5.95,3.484,2.24,1.476,1.073,.773,.568,.449,.368,.311,.27,.223,.193],[20,28,38,48,64,86,120,145,185,230,285,335,385,450,535,615]),
+cabo('XTCuZ1-K',[N0,17.7,11,7.32,4.23,2.68,1.73,1.23,.86,.603,.457,.357,.286,.235,.178,.142],[N0,25,35,46,64,88,117,147,180,233,285,333,386,444,528,612]),
+cabo('Fio 07Z1-K',Array(16).fill(N0),[15,21,27,36,50,66,84,104,125,160,194,N0,N0,N0,N0,N0]),
+cabo('Fio H07Z1-K',Array(16).fill(N0),[12,17,22,29,40,53,59,86,103,148,180,207,236,268,315,N0],{q:{25:['iz','Iz (59 A) está muito perto dos 53 A do 16 mm² e longe dos 86 A do 35 mm²']}})];
 const CAL=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630];
-const INI={tab:'calc',sis:'tri',U:'400',L:'40',cabo:'SZ1-K (AS+) (cos φ 0,8)',In:40,Ib:'32',dU:'5',qm:'0',n:1,k2:1.3,fc:'1',sec:null,ed:{},meus:[]};
+const INI={tab:'calc',sis:'tri',U:'400',L:'40',cabo:'SZ1-K (AS+)',In:40,Ib:'32',dU:'5',qm:'0',n:1,k2:1.3,fc:'1',sec:null,ed:{},meus:[]};
 let S={...INI};const KEY='calculo-cabos';
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+/* nomes guardados por versões anteriores */
+const semCos=s=>s.replace(/ \(cos φ [\d,]+\)$/,'');S.cabo=semCos(S.cabo);S.ed=Object.fromEntries(Object.entries(S.ed).map(([k,v])=>[semCos(k),v]));
 if(!['3','5','6','8'].includes(S.dU))S.dU=INI.dU;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const s=String(v).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
@@ -138,13 +136,13 @@ const EPS=1e-9,PAR=[1,.75,.7,.65]; /* PAR: redução para 1 a 4 condutores por f
 /* ---- cálculo ---- */
 function linhas(p,c){
  /* quedas da folha são trifásicas (inclui √3); em monofásico conta-se ida e volta (2), logo × 2/√3 */
- const k=p.sis==='mono'&&c.base==='tri'?2/Math.sqrt(3):1,pot=(p.sis==='tri'?Math.sqrt(3):1)*p.U*c.cos/1000;
+ const k=p.sis==='mono'&&c.base==='tri'?2/Math.sqrt(3):1,pot=(p.sis==='tri'?Math.sqrt(3):1)*p.U/1000;
  return SEC.map((s,i)=>{
   if(!c.iz[i])return null;
   const iz=c.iz[i]*p.fc*p.n*PAR[p.n-1],z=c.z[i]?c.z[i]*k/p.n:null,dv=p.U*(p.dU-p.qm)/100;
   const queda=z&&z*p.Ib*p.L/1000,pc=z&&queda/p.U*100,iq=z&&dv/(z*p.L/1000),imax=z?Math.min(iz,iq):iz;
   const okI=iz+EPS>=p.In,ok2=p.k2*p.In<=1.45*iz+EPS,okQ=z?pc+p.qm<=p.dU+EPS:null;
-  return{s,iz,okP:p.n===1||s>(c.al?70:50),queda,pc,okI,ok2,okQ,lmax:z&&iz+EPS>=p.Ib?dv/(z*p.Ib)*1000:null,imax,kw:imax*pot,ok:okI&&ok2&&okQ!==false}
+  return{s,iz,okP:p.n===1||s>(c.al?70:50),queda,pc,okI,ok2,okQ,lmax:z&&iz+EPS>=p.Ib?dv/(z*p.Ib)*1000:null,imax,kva:imax*pot,ok:okI&&ok2&&okQ!==false}
  }).filter(Boolean);
 }
 function ler(){
@@ -169,7 +167,7 @@ function calc(){
  if(!p){R.innerHTML='<h2>Corrige os campos a vermelho</h2><p class="lead">Os valores têm de ser maiores do que zero e o Ib não pode passar a proteção. A queda a montante tem de ficar abaixo do limite.</p>';tb.innerHTML='';$('#bar').innerHTML='<b>Corrige os dados</b>';copia='';return}
  const l=linhas(p,c),auto=l.find(r=>r.ok&&r.okP),man=l.find(r=>r.s===S.sec),r=man||auto;
  const m=Math.max(0,Math.min(l.length-4,r?l.indexOf(r)-1:l.length)),vis=todas?l:l.slice(m,m+4);
- tb.innerHTML=vis.map(x=>`<tr data-s="${x.s}" class="${x===r?'on':''} ${x.ok?'':'no'}"><th scope="row"><button type="button" aria-pressed="${x===r}">${f(x.s)}</button></th><td class="${x.okI&&x.ok2?'':'bad'}">${f(x.iz)} A</td><td class="${x.okQ===false?'bad':''}">${x.pc==null?'—':fx(x.pc)+' %'}</td><td>${x.lmax==null?'—':f(x.lmax,x.lmax<10?1:0)+' m'}</td><td>${f(x.imax)} A<small>${f(x.kw,p.U<50?2:1)} kW</small></td></tr>`).join('');
+ tb.innerHTML=vis.map(x=>`<tr data-s="${x.s}" class="${x===r?'on':''} ${x.ok?'':'no'}"><th scope="row"><button type="button" aria-pressed="${x===r}">${f(x.s)}</button></th><td class="${x.okI&&x.ok2?'':'bad'}">${f(x.iz)} A</td><td class="${x.okQ===false?'bad':''}">${x.pc==null?'—':fx(x.pc)+' %'}</td><td>${x.lmax==null?'—':f(x.lmax,x.lmax<10?1:0)+' m'}</td><td>${f(x.imax)} A<small>${f(x.kva,p.U<50?2:1)} kVA</small></td></tr>`).join('');
  if(!r){
   const dica=p.n<4?'Aumenta os condutores por fase, encurta a distância ou escolhe outro cabo.':'Encurta a distância, reduz a carga ou escolhe outro cabo.';
   R.innerHTML=`<div class="top"><div class="big" style="font-size:36px">Nenhuma secção serve</div></div><p class="lead">${dica} Toca numa secção da tabela para ver o que falha.</p>`;$('#bar').innerHTML='<b>Nenhuma serve</b>';copia='';return}
@@ -194,7 +192,7 @@ function editor(){
  const c=acha(S.cabo),meu=S.meus.includes(c);
  $('#ecabo').innerHTML=opts();$('#ecabo').value=c.id;
  $('#meu').hidden=$('#apagar').hidden=!meu;$('#repor').hidden=meu||!S.ed[c.id];
- $('#nome').value=c.nome;$('#base').value=c.base;$('#cos').value=f(c.cos,2);
+ $('#nome').value=c.nome;$('#base').value=c.base;
  $('#enota').innerHTML=c.q&&!S.ed[c.id]?Object.entries(c.q).map(([s,q])=>`<p>Confirma no catálogo ${f(+s)} mm²: ${q[1]}.</p>`).join(''):'';
  $('#ed tbody').innerHTML=SEC.map((s,i)=>`<tr><th scope="row">${f(s)}</th>`+['z','iz'].map(k=>`<td><input id="${k}${i}" data-k="${k}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${k==='z'?'Queda':'Iz'} de ${f(s)} mm²" class="${c.q?.[s]?.[0]===k&&!S.ed[c.id]?'q':''}" value="${c[k][i]?f(c[k][i],4):''}"></td>`).join('')+'</tr>').join('');
 }
@@ -223,8 +221,7 @@ const mexe=fn=>{const c=acha(S.cabo);let a=S.meus.find(m=>m.id===c.id);if(!a)a=S
 $('#ed').onchange=e=>{const t=e.target,v=t.value.trim()===''?null:num(t.value),mau=v!==null&&!(v>=0);t.setAttribute('aria-invalid',mau);if(mau)return aviso('Escreve um número ou deixa vazio');mexe(a=>a[t.dataset.k][+t.dataset.i]=v||null);t.classList.remove('q');$('#repor').hidden=S.meus.some(m=>m.id===S.cabo)};
 $('#nome').onchange=e=>{mexe(a=>a.nome=e.target.value.trim()||'Sem nome');editor()};
 $('#base').onchange=e=>mexe(a=>a.base=e.target.value);
-$('#cos').onchange=e=>{const v=num(e.target.value),bom=v>0&&v<=1;e.target.setAttribute('aria-invalid',!bom);bom?mexe(a=>a.cos=v):aviso('O cos φ fica entre 0 e 1')};
-$('#novo').onclick=()=>{const c=acha(S.cabo),m={id:'m'+Date.now(),nome:c.nome+' (cópia)',cos:c.cos,base:c.base,al:c.al,z:[...c.z],iz:[...c.iz]};S.meus.push(m);S.cabo=m.id;S.sec=null;tudo();$('#nome').focus();$('#nome').select()};
+$('#novo').onclick=()=>{const c=acha(S.cabo),m={id:'m'+Date.now(),nome:c.nome+' (cópia)',base:c.base,al:c.al,z:[...c.z],iz:[...c.iz]};S.meus.push(m);S.cabo=m.id;S.sec=null;tudo();$('#nome').focus();$('#nome').select()};
 let arm=null;
 for(const[id,fn]of[['repor',()=>{delete S.ed[S.cabo]}],['apagar',()=>{S.meus=S.meus.filter(m=>m.id!==S.cabo);S.cabo=INI.cabo}]]){
  const b=$('#'+id),t=b.textContent;b.onclick=()=>{if(arm!==id){arm=id;b.textContent='Toca outra vez para confirmar';setTimeout(()=>{arm=null;b.textContent=t},3000);return}arm=null;b.textContent=t;fn();S.sec=null;tudo()}}
