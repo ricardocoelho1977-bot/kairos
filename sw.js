@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
-    if (['caderno/', 'cabos/'].some(p => url.pathname.startsWith(BASE + p))) return; // o Stylos e o Cálculo de Cabos têm a sua própria cópia
+    if (['caderno/', 'cabos/'].some(p => url.pathname.startsWith(BASE + p))) return; // o Stylos tem a sua própria cópia; cabos/ é só o aviso da mudança
     if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') return appShell(e, BASE + 'index.html');
     // ícones e manifesto: cópia guardada primeiro
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
