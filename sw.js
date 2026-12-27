@@ -1,6 +1,6 @@
 /* Kairos: guarda a app no aparelho para abrir sem rede.
    Abre sempre da cópia guardada e atualiza-a em segundo plano. */
-const CACHE = 'kairos-v7';
+const CACHE = 'kairos-v8';
 const APP = ['./', 'index.html', 'manifest.json', 'kairos-192.png', 'kairos-512.png', 'kairos-maskable.png'];
 
 self.addEventListener('install', e => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
-    if (url.pathname.startsWith(BASE + 'caderno/')) return; // o Stylos tem a sua própria cópia
+    if (['caderno/', 'cabos/'].some(p => url.pathname.startsWith(BASE + p))) return; // o Stylos e o Cálculo de Cabos têm a sua própria cópia
     if (req.mode === 'navigate' || url.pathname === BASE || url.pathname === BASE + 'index.html') return appShell(e, BASE + 'index.html');
     // ícones e manifesto: cópia guardada primeiro
     e.respondWith(caches.match(req).then(r => r || fetch(req)));

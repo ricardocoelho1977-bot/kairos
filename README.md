@@ -17,3 +17,10 @@ Aplicação de relatórios fotográficos de obra (tablet e telefone Android), co
 - Cadernos no aparelho (IndexedDB) e cópia no Google Drive, em `Aplicações/Stylos` (a pasta antiga `Aplicações/Caderno` muda de nome sozinha; `Dados` com um ficheiro por caderno, `Imagens`, `Originais`, `PDF exportados`).
 - `caderno/sw.js` guarda a app e as bibliotecas de PDF no aparelho para abrir sem rede.
 - «Importar cópia» lê o ficheiro .json criado pelo «Exportar tudo» do Caderno antigo (claude.ai).
+
+## Cálculo de Cabos
+
+- Endereço: https://ricardocoelho1977-bot.github.io/kairos/cabos/
+- Escolhe a secção de cabos elétricos (Ib, In, Iz, I2 e queda de tensão). Valores e fórmulas da folha «_Calculo Cabos Final VF».
+- As alterações às tabelas de cabos ficam só no aparelho (localStorage); não sincroniza com o Google Drive.
+- `cabos/sw.js` guarda a app no aparelho para abrir sem rede.
