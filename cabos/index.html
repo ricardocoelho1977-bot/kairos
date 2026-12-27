@@ -34,7 +34,7 @@ main{max-width:1180px;margin:auto;padding:16px 16px 96px}
 .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px;align-items:start}.form .w{grid-column:1/-1}
 label,.lb{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:5px}
 input,select{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-size:17px}
-input[aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
+[aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
 small{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:5px}
 #res{display:grid;gap:14px}
 .big{font:800 clamp(44px,11vw,68px)/1 var(--f-head);letter-spacing:-.02em}
@@ -52,7 +52,7 @@ td small{margin:0;font-weight:400}#cmp tbody tr{cursor:pointer}#cmp tbody tr:hov
 #cmp th button{border:0;background:none;font-weight:700;min-height:44px;min-width:44px;text-align:left;padding:4px 6px;border-radius:6px}
 tr.no{color:var(--muted)}td.bad{color:var(--danger);font-weight:600}
 #cmp tr.on{background:var(--accent-soft);color:var(--ink)}#cmp tr.on th button{background:var(--accent);color:var(--accent-ink)}
-.erro{background:var(--danger-soft);border-radius:8px;padding:10px 14px;font-size:15px}.erro:empty{display:none}
+.erro{background:var(--danger-soft);border-radius:8px;padding:10px 14px;font-size:15px}.erro:empty{display:none}.erro .btn{display:block;margin-top:8px}
 .lead{margin:4px 0 10px;color:var(--muted);font-size:15px}
 #ed td.q{background:var(--warn-soft)}
 #bar{position:fixed;inset:auto 0 0;z-index:4;background:var(--card);border-top:3px solid var(--accent);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;border-inline:0;border-bottom:0;width:100%;text-align:left}
@@ -189,11 +189,10 @@ function ler(){
  for(const i of['U','L','qm','Ib']){
   const v=num(S[i]);
   const bom=i==='qm'?v>=0&&v<p.dU:v>0;$('#'+i).setAttribute('aria-invalid',!bom);ok&&=bom;p[i]=v}
- /* a proteção acompanha sempre o Ib; só falha acima do maior calibre */
- const passa=p.Ib>p.In+EPS;
- if(passa)$('#Ib').setAttribute('aria-invalid',true);
- const e=passa?`O maior calibre é ${f(p.In)} A. Divide a carga por mais circuitos.`:'';
- if($('#ibe').textContent!==e)$('#ibe').textContent=e;
+ const passa=p.Ib>p.In+EPS,cal=calibre(),ha=passa&&cal>=p.Ib;
+ $('#Ib').setAttribute('aria-invalid',!(p.Ib>0)||passa&&!ha);$('#In').setAttribute('aria-invalid',ha);
+ const e=ha?`<b>Proteção abaixo da corrente.</b> O disjuntor ou fusível de ${f(p.In)} A fica em sobrecarga com ${f(p.Ib)} A e pode disparar em uso normal. Escolhe ${cal} A ou mais, ou baixa a corrente.<button class="btn" type="button" data-cal="${cal}">Usar ${cal} A</button>`:passa?`O maior calibre é ${f(p.In)} A. Divide a carga por mais circuitos.`:'';
+ if(ler.e!==e)$('#ibe').innerHTML=ler.e=e;ler.t=ha?'Proteção baixa':'Corrige os dados';
  return ok&&!passa?p:null;
 }
 /* ---- desenho ---- */
@@ -203,7 +202,7 @@ const ck=(st,t,d,v)=>`<div class="ck ${st}">${ico(st,3)}<div>${t}<small>${d}</sm
 let copia='',todas=false;
 function calc(){
  const p=ler(),c=acha(S.cabo),R=$('#res'),tb=$('#cmp tbody');
- if(!p){R.innerHTML='<h2>Corrige os campos a vermelho</h2><p class="lead">Os valores têm de ser maiores do que zero e o Ib não pode passar o maior calibre. A queda a montante tem de ficar abaixo do limite.</p>';tb.innerHTML='';$('#bar').innerHTML='<b>Corrige os dados</b>';copia='';return}
+ if(!p){R.innerHTML='<h2>Corrige os campos a vermelho</h2><p class="lead">Os valores têm de ser maiores do que zero e a proteção não pode ficar abaixo da corrente. A queda a montante tem de ficar abaixo do limite.</p>';tb.innerHTML='';$('#bar').innerHTML=`<b>${ler.t}</b>`;copia='';return}
  const l=linhas(p,c),auto=l.find(r=>r.ok&&r.okP),man=l.find(r=>r.s===S.sec),r=man||auto;
  const m=Math.max(0,Math.min(l.length-4,r?l.indexOf(r)-1:l.length)),vis=todas?l:l.slice(m,m+4);
  tb.innerHTML=vis.map(x=>`<tr data-s="${x.s}" class="${x===r?'on':''} ${x.ok?'':'no'}"><th scope="row"><button type="button" aria-pressed="${x===r}">${f(x.s)}</button></th><td class="${x.okI&&x.ok2?'':'bad'}">${f(x.iz)} A</td><td class="${x.okQ===false?'bad':''}">${x.pc==null?'—':fx(x.pc)+' %'}</td><td>${x.lmax==null?'—':f(x.lmax,x.lmax<10?1:0)+' m'}</td><td>${f(x.imax)} A<small>${f(x.kva,p.U<50?2:1)} kVA</small></td></tr>`).join('');
@@ -250,12 +249,10 @@ const tema=()=>{const d=document.documentElement.dataset.theme==='dark',b=$('#te
 $('#In').innerHTML=CAL.map(c=>`<option>${c}</option>`).join('');
 $('#ns').innerHTML=[1,2,3,4].map(v=>`<button type="button" data-n="${v}">${v}</button>`).join('');
 $('form').onsubmit=e=>e.preventDefault();
-/* Ib e In ajustam-se um ao outro. Se a proteção acabou de ser escolhida, o Ib escrito a seguir não a baixa. */
-let fixa=false;
-$('#Ib').oninput=e=>{S.Ib=e.target.value.trim();if(!fixa||num(S.Ib)>S.In){S.In=calibre();fixa=false}S.sec=null;tudo()};
-$('#Ib').onblur=()=>fixa=false;
+/* o Ib escolhe a proteção; a proteção escolhida à mão não mexe no Ib, só avisa se for baixa */
+$('#Ib').oninput=e=>{S.Ib=e.target.value.trim();S.In=calibre();S.sec=null;tudo()};
 for(const i of['U','L','qm'])$('#'+i).oninput=e=>{S[i]=e.target.value.trim();tudo()};
-$('#In').onchange=e=>{S.In=+e.target.value;S.Ib=$('#Ib').value=e.target.value;fixa=true;S.sec=null;tudo()};$('#k2').onchange=e=>{S.k2=e.target.value;tudo()};
+$('#In').onchange=e=>{S.In=+e.target.value;S.sec=null;tudo()};$('#k2').onchange=e=>{S.k2=e.target.value;tudo()};
 $('#oc').innerHTML=[0,1,2,3,4,5,6,7,8].map(v=>`<option value="${v}">${v||'Nenhum'}</option>`).join('');
 $('#tp').innerHTML='<option value="">Normal: 30 °C no ar, 20 °C no solo</option>'+TC.map(v=>`<option value="${v}">${v} °C</option>`).join('');
 $('#modo').onchange=e=>{S.modo=e.target.value;S.sec=null;tudo()};$('#oc').onchange=e=>{S.oc=+e.target.value;tudo()};$('#tp').onchange=e=>{S.tp=e.target.value;tudo()};
@@ -270,11 +267,11 @@ document.addEventListener('click',async e=>{
  if(tr){const foco=e.target.closest('th button');S.sec=+tr.dataset.s;tudo();if(foco)$(`#cmp tr[data-s="${S.sec}"] button`).focus({preventScroll:true})}
  else if(d.tab){S.tab=d.tab;tudo();scrollTo(0,0)}
  else if(d.sis&&d.sis!==S.sis){const h={tri:'400',mono:'230'};if(S.U===h[S.sis])S.U=h[d.sis];S.sis=d.sis;tudo()}
+ else if(d.cal){S.In=+d.cal;S.sec=null;tudo();$('#In').focus()}
  else if(d.n){S.n=+d.n;S.sec=null;tudo()}
  else if(b?.id==='aut'){S.sec=null;tudo()}
  else if(b?.id==='cop'){try{await navigator.clipboard.writeText(copia);aviso('Resultado copiado')}catch(x){aviso('Não foi possível copiar neste navegador')}}
 });
-if(S.In<num(S.Ib))S.In=calibre();
 tema();tudo();
 if('serviceWorker'in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('sw.js').catch(()=>{});
