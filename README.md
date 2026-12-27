@@ -21,6 +21,6 @@ Aplicação de relatórios fotográficos de obra (tablet e telefone Android), co
 ## Cálculo de Cabos
 
 - Endereço: https://ricardocoelho1977-bot.github.io/kairos/cabos/
-- Escolhe a secção de cabos elétricos (Ib, In, Iz, I2 e queda de tensão). Valores dos cabos da folha «_Calculo Cabos Final VF» (quedas a cos φ 0,8); regras das RTIEBT (433.2, 523.6, 525 e quadro 52O) e Iz por modo de instalação (quadros 52-C, 52-D e 52-E).
+- Escolhe a secção de cabos elétricos (Ib, In, Iz, I2 e queda de tensão). Valores dos cabos da folha «Calculo Cabos Final Ricardo.xlsx» (quedas a cos φ 0,8); regras das RTIEBT (433.2, 523.6, 525 e quadro 52O) e Iz por modo de instalação (quadros 52-C, 52-D e 52-E; IEC 60364-5-52 em tubo acima de 120 mm² e no agrupamento de cabos enterrados).
 - As alterações às tabelas de cabos ficam só no aparelho (localStorage); não sincroniza com o Google Drive.
 - `cabos/sw.js` guarda a app no aparelho para abrir sem rede.
