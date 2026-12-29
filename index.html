@@ -1161,6 +1161,7 @@ function menuFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const fs=f
    {label:'Abrir / editar legenda',icon:IC.edit,fn:()=>openPhoto(id)},
    {label:'Anotar / desenhar',icon:IC.pen,fn:()=>annotatePhoto(id,()=>renderFracao())},
    {label:'Rodar para a direita',icon:IC.rot,fn:async()=>{await rotatePhoto(id,1);renderFracao();}},
+   {label:'Analisar com o Claude',icon:IC.open,fn:()=>analisarFotos(fracById(f.fracaoId),[id])},
    {label:'Guardar na galeria',icon:IC.gal,fn:()=>fotosParaGaleria([f])},
    {label:'Mover para outro local',icon:IC.move,fn:()=>moverFoto(f)},
    {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await apagarFotos([f]);renderFracao();}}]);}
@@ -1194,6 +1195,51 @@ function moverVarias(fr){
     dest.onchange=upd;bg.querySelector('#mvX').onclick=close;upd();
     ok.onclick=async()=>{const d=fracById(dest.value);if(!d||!sel.size)return;ok.disabled=true;
       await moveFotos(fs.filter(f=>sel.has(f.id)),d);close();toast(sel.size+(sel.size===1?' foto movida':' fotos movidas')+' para '+d.nome);renderFracao();};
+  });
+}
+/* Analisar com o Claude: escolhe as fotos, junta as notas e abre a partilha do aparelho.
+   Só quando o utilizador pede; nada sai sem escolher o Claude na partilha. O Chrome aceita até 10 ficheiros. */
+const AN_MAX=10;
+function textoAnalise(o,fr,fs,sel,pedido,ids){
+  const l=['Usa a skill apoio-especialidades-obra para analisar este problema de obra.','','Local: '+fr.nome];
+  if(ids)l.splice(2,0,'Obra: '+o.nome);
+  if(fr.notas)l.push('','Notas do local:',fr.notas);
+  l.push('','Fotos, pela ordem em que seguem:');
+  fs.forEach((f,i)=>{if(sel.has(f.id))l.push('- Foto '+(i+1)+': '+(f.nota||'sem legenda'));});
+  l.push('','O que preciso: '+(pedido||'diagnóstico, impacto na obra, o que confirmar no local e texto pronto a enviar.'));
+  return l.join('\n');
+}
+function analisarFotos(fr,pre=[]){
+  if(NT.flush)NT.flush();
+  const o=obraById(fr.obraId),fs=fotosDe(fr.id);if(!fs.length)return toast('Este local ainda não tem fotos.');
+  const sel=new Set(pre);let pronto=null;
+  modal(`<h3>Analisar com o Claude</h3><p class="note" style="margin:0 0 10px">Toque nas fotos do problema (até ${AN_MAX}). Seguem com as legendas e as notas do local.</p>
+   <div class="row" style="margin-bottom:8px"><span class="note grow" id="anN" role="status" style="text-align:right"></span></div>
+   <div class="mv-grid">${fotosEscolha(fs)}</div>
+   <label class="lbl" for="anP">O que quer saber (opcional)</label><textarea id="anP" rows="2" style="width:100%" placeholder="Ex.: posso fechar o teto falso na sexta-feira?"></textarea>
+   <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer;font-size:14px;color:var(--ink)"><input type="checkbox" id="anO" checked style="width:20px;height:20px;flex:none">Incluir o nome da obra</label>
+   <p class="note">As fotos e o texto saem deste aparelho para a sua conta do Claude. O cliente e a morada não são incluídos, mas veja se aparecem nas notas ou nas fotos.</p>
+   <div class="acts"><button class="btn ghost" id="anX">Cancelar</button><button class="btn primary" id="anOk" disabled>Enviar</button></div>`,(bg,close)=>{
+    lazyThumbs(bg);
+    const ok=bg.querySelector('#anOk'),txt=()=>textoAnalise(o,fr,fs,sel,bg.querySelector('#anP').value.trim(),bg.querySelector('#anO').checked);
+    const upd=()=>{pronto=null;marcarEscolha(bg,sel,'#anN');ok.disabled=!sel.size;ok.textContent=sel.size?'Enviar '+nF(sel.size):'Enviar';};
+    bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;
+      if(sel.has(id))sel.delete(id);else if(sel.size<AN_MAX)sel.add(id);else return toast('Pode enviar até '+AN_MAX+' fotos de cada vez.');upd();});
+    bg.querySelector('#anX').onclick=close;upd();
+    ok.onclick=async()=>{ok.disabled=true;
+      const text=txt();let copiado=false;
+      try{await navigator.clipboard.writeText(text);copiado=true;}catch(e){}
+      if(!pronto){const items=[];let falta=0;
+        for(const [i,f] of fs.entries())if(sel.has(f.id)){const b=await getPhotoBlob(f);if(b)items.push({name:'Foto_'+(i+1)+'.jpg',blob:b});else falta++;}
+        if(falta){ok.disabled=false;return toast(falta+(falta===1?' foto não está':' fotos não estão')+' neste aparelho. Ligue o Drive e tente outra vez.',5000);}
+        pronto=items;}
+      const files=pronto.map(i=>new File([i.blob],i.name,{type:'image/jpeg'}));
+      const dica=copiado?'Se o texto não aparecer no Claude, cole-o: já está copiado.':'';
+      if(!canShareImgs(files)){await saveToGallery(pronto);close();return toast('Fotos guardadas. Junte-as no Claude. '+dica,7000);}
+      try{await navigator.share({files,text});close();if(dica)toast(dica,6000);}
+      catch(e){ok.disabled=false;
+        if(e&&e.name==='NotAllowedError'){ok.textContent='Fotos prontas: enviar';return;}
+        if(!e||e.name!=='AbortError')toast('Não foi possível abrir a partilha.');}};
   });
 }
 /* Ordenar as fotos de um local: tocar para escolher e juntar, ou arrastar */
@@ -1550,7 +1596,7 @@ async function renderFracao(){
     <div class="row" style="justify-content:space-between"><span class="note" id="ntSt">${fr.notasEm?'Última alteração: '+fmtDT(fr.notasEm):'Grava automaticamente'}</span><button class="btn ghost" id="ntTxt" style="min-height:42px">${IC.save}Guardar .txt</button></div>
    </details>
    <div class="row" style="justify-content:space-between"><div class="counter" id="cnt"></div></div>
-   <div class="row fr-bar"><button class="btn ghost" id="bMvSel">${IC.move}Mover</button><button class="btn ghost" id="bOrd">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrdL">${IC.ord}Por legenda (A–Z)</button><button class="btn ghost" id="bDup">${IC.dup}Duplicadas</button><button class="btn ghost" id="bOrigFr" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll">${IC.gal}Para a galeria</button><button class="btn dark" id="bPdf">${IC.pdf}PDF deste local</button></div>
+   <div class="row fr-bar"><button class="btn ghost" id="bMvSel">${IC.move}Mover</button><button class="btn ghost" id="bOrd">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrdL">${IC.ord}Por legenda (A–Z)</button><button class="btn ghost" id="bDup">${IC.dup}Duplicadas</button><button class="btn ghost" id="bOrigFr" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll">${IC.gal}Para a galeria</button><button class="btn ghost" id="bAna">${IC.open}Analisar com o Claude</button><button class="btn dark" id="bPdf">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
   <button class="btn primary shutter" id="bCam">${IC.cam}Tirar foto</button>`;
@@ -1567,6 +1613,7 @@ async function renderFracao(){
   $('#bOrd').onclick=()=>ordenarFotos(fr);
   $('#bOrdL').onclick=()=>ordenarPorLegenda(fr);
   $('#bDup').onclick=()=>verDuplicadas(o,fr);
+  $('#bAna').onclick=()=>analisarFotos(fr);
   $('#bGalAll').onclick=()=>{const l=fotosDe(fr.id);if(!l.length)return toast('Este local ainda não tem fotos.');fotosParaGaleria(l);};
   }
   {const ta=$('#ntT');if(ta&&document.activeElement!==ta&&!(DICT&&DICT._owner==='notas')&&ta.value!==(fr.notas||''))ta.value=fr.notas||'';}
