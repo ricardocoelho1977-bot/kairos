@@ -1164,7 +1164,7 @@ function menuFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const fs=f
    {label:'Abrir / editar legenda',icon:IC.edit,fn:()=>openPhoto(id)},
    {label:'Anotar / desenhar',icon:IC.pen,fn:()=>annotatePhoto(id,()=>renderFracao())},
    {label:'Rodar para a direita',icon:IC.rot,fn:async()=>{await rotatePhoto(id,1);renderFracao();}},
-   {label:'Analisar com o Claude',icon:IC.open,fn:()=>analisarFotos(fracById(f.fracaoId),[id])},
+   {label:'Analisar com o Claude',icon:IC.open,fn:()=>analisarFotos(obraById(f.obraId),fracById(f.fracaoId),[id])},
    {label:'Guardar na galeria',icon:IC.gal,fn:()=>fotosParaGaleria([f])},
    {label:'Mover para outro local',icon:IC.move,fn:()=>moverFoto(f)},
    {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await apagarFotos([f]);renderFracao();}}]);}
@@ -1174,7 +1174,7 @@ function localOptions(f){
     return ls.length?`<optgroup label="${esc(o.nome)}">${ls.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</optgroup>`:'';}).join('');}
 /* grelha de fotos para escolher (Mover e Ordenar) */
 const rotFoto=(f,i)=>'Foto '+(i+1)+(f.nota?': '+f.nota:'');
-const fotosEscolha=fs=>fs.map((f,i)=>`<button class="mv-t" data-s="${f.id}" aria-label="${esc(rotFoto(f,i))}" aria-pressed="false"><img alt="" data-src="${f.id}"><span class="n">${i+1}</span><span class="ck">✓</span><span class="hr">${f.nota?`<span class="nt">${esc(f.nota)}</span>`:''}</span></button>`).join('');
+const fotosEscolha=(fs,leg=f=>f.nota)=>fs.map((f,i)=>`<button class="mv-t" data-s="${f.id}" aria-label="${esc(rotFoto(f,i))}" aria-pressed="false"><img alt="" data-src="${f.id}"><span class="n">${i+1}</span><span class="ck">✓</span><span class="hr">${leg(f)?`<span class="nt">${esc(leg(f))}</span>`:''}</span></button>`).join('');
 function marcarEscolha(bg,sel,contador){
   bg.querySelectorAll('[data-s]').forEach(b=>{const on=sel.has(b.dataset.s);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   bg.querySelector(contador).textContent=sel.size?sel.size+(sel.size===1?' selecionada':' selecionadas'):'';
@@ -1200,31 +1200,36 @@ function moverVarias(fr){
       await moveFotos(fs.filter(f=>sel.has(f.id)),d);close();toast(sel.size+(sel.size===1?' foto movida':' fotos movidas')+' para '+d.nome);renderFracao();};
   });
 }
-/* Analisar com o Claude: escolhe as fotos, junta as notas e abre a partilha do aparelho.
+/* Analisar com o Claude: escolhe as fotos (de um local ou da obra toda), junta as notas e abre a partilha do aparelho.
    Só quando o utilizador pede; nada sai sem escolher o Claude na partilha. O Chrome aceita até 10 ficheiros. */
 const AN_MAX=10;
-function textoAnalise(o,fr,fs,sel,pedido,ids){
-  const l=['Usa a skill apoio-especialidades-obra para analisar este problema de obra.','','Local: '+fr.nome];
-  if(ids)l.splice(2,0,'Obra: '+o.nome);
-  if(fr.notas)l.push('','Notas do local:',fr.notas);
+function textoAnalise(o,fs,sel,pedido,projeto){
+  const l=['Usa a skill apoio-especialidades-obra para analisar estas fotos de obra.'];
+  if(projeto)l.push('','Obra: '+o.nome,
+    'Compara o que se vê com os documentos desta obra no meu OneDrive (condições técnicas, memória descritiva, mapa de quantidades, desenhos e aprovações de materiais). Confirma a revisão.',
+    'Responde numa tabela: o que verificaste, resultado e onde está (ficheiro e página). Diz o que não dá para ver na foto, em vez de adivinhar.');
   l.push('','Fotos, pela ordem em que seguem:');
-  fs.forEach((f,i)=>{if(sel.has(f.id))l.push('- Foto '+(i+1)+': '+(f.nota||'sem legenda'));});
-  l.push('','O que preciso: '+(pedido||'diagnóstico, impacto na obra, o que confirmar no local e texto pronto a enviar.'));
+  const locais=new Set();
+  fs.forEach((f,i)=>{if(!sel.has(f.id))return;const fr=fracById(f.fracaoId);locais.add(fr);l.push('- Foto '+(i+1)+' · '+fr.nome+': '+(f.nota||'sem legenda'));});
+  locais.forEach(fr=>{if(fr.notas)l.push('','Notas do local '+fr.nome+':',fr.notas);});
+  l.push('','O que preciso: '+(pedido||'o que está mal, o impacto na obra, o que confirmar no local e texto pronto a enviar.'));
   return l.join('\n');
 }
-function analisarFotos(fr,pre=[]){
+function analisarFotos(o,fr,pre=[]){
   if(NT.flush)NT.flush();
-  const o=obraById(fr.obraId),fs=fotosDe(fr.id);if(!fs.length)return toast('Este local ainda não tem fotos.');
+  const fs=fr?fotosDe(fr.id):locaisDe(o.id).flatMap(x=>fotosDe(x.id));
+  if(!fs.length)return toast((fr?'Este local':'Esta obra')+' ainda não tem fotos.');
+  const leg=fr?undefined:f=>fracById(f.fracaoId).nome+(f.nota?' · '+f.nota:'');
   const sel=new Set(pre);let pronto=null;
-  modal(`<h3>Analisar com o Claude</h3><p class="note" style="margin:0 0 10px">Toque nas fotos do problema (até ${AN_MAX}). Seguem com as legendas e as notas do local.</p>
+  modal(`<h3>Analisar com o Claude</h3><p class="note" style="margin:0 0 10px">Toque nas fotos (até ${AN_MAX}). Seguem com as legendas e as notas do local.</p>
    <div class="row" style="margin-bottom:8px"><span class="note grow" id="anN" role="status" style="text-align:right"></span></div>
-   <div class="mv-grid">${fotosEscolha(fs)}</div>
+   <div class="mv-grid">${fotosEscolha(fs,leg)}</div>
    <label class="lbl" for="anP">O que quer saber (opcional)</label><textarea id="anP" rows="2" style="width:100%" placeholder="Ex.: posso fechar o teto falso na sexta-feira?"></textarea>
-   <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer;font-size:14px;color:var(--ink)"><input type="checkbox" id="anO" checked style="width:20px;height:20px;flex:none">Incluir o nome da obra</label>
+   <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer;font-size:14px;color:var(--ink)"><input type="checkbox" id="anO" checked style="width:20px;height:20px;flex:none">Comparar com os documentos do projeto (envia o nome da obra)</label>
    <p class="note">As fotos e o texto saem deste aparelho para a sua conta do Claude. O cliente e a morada não são incluídos, mas veja se aparecem nas notas ou nas fotos.</p>
    <div class="acts"><button class="btn ghost" id="anX">Cancelar</button><button class="btn primary" id="anOk" disabled>Enviar</button></div>`,(bg,close)=>{
     lazyThumbs(bg);
-    const ok=bg.querySelector('#anOk'),txt=()=>textoAnalise(o,fr,fs,sel,bg.querySelector('#anP').value.trim(),bg.querySelector('#anO').checked);
+    const ok=bg.querySelector('#anOk'),txt=()=>textoAnalise(o,fs,sel,bg.querySelector('#anP').value.trim(),bg.querySelector('#anO').checked);
     const upd=()=>{pronto=null;marcarEscolha(bg,sel,'#anN');ok.disabled=!sel.size;ok.textContent=sel.size?'Enviar '+nF(sel.size):'Enviar';};
     bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;
       if(sel.has(id))sel.delete(id);else if(sel.size<AN_MAX)sel.add(id);else return toast('Pode enviar até '+AN_MAX+' fotos de cada vez.');upd();});
@@ -1520,7 +1525,7 @@ function renderObra(){
     <datalist id="dlFr">${fr.map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist>
     <p class="note">Se o nome já existir, as novas fotos juntam-se ao mesmo local.</p>
    </div>
-   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 class="grow" style="font-size:17px;margin:0">Locais (${fr.length})</h2><button class="btn ghost" id="bDup" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button>
+   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 class="grow" style="font-size:17px;margin:0">Locais (${fr.length})</h2><button class="btn ghost" id="bDup" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button><button class="btn ghost" id="bAna" title="Analisar com o Claude" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.open}Analisar</button>
      <input type="search" id="fFr" placeholder="Procurar…" style="max-width:260px;min-height:42px;padding:8px 12px"></div>
    <div class="list" id="lstFr">${fr.length?'':'<div class="empty">Ainda sem locais.</div>'}</div>
   </main>
@@ -1528,6 +1533,7 @@ function renderObra(){
   bindBack({view:'home'});
   $('#bMvF').onclick=()=>moverPastas(o);
   $('#bDup').onclick=()=>verDuplicadas(o);
+  $('#bAna').onclick=()=>analisarFotos(o);
   $('#bOrig').onclick=()=>originaisZip(o.id);
   const drawList=()=>{const q=($('#fFr').value||'').trim().toLowerCase();
     const items=fr.filter(f=>!q||f.nome.toLowerCase().includes(q));
@@ -1617,7 +1623,7 @@ async function renderFracao(){
   $('#bOrd').onclick=()=>ordenarFotos(fr);
   $('#bOrdL').onclick=()=>ordenarPorLegenda(fr);
   $('#bDup').onclick=()=>verDuplicadas(o,fr);
-  $('#bAna').onclick=()=>analisarFotos(fr);
+  $('#bAna').onclick=()=>analisarFotos(o,fr);
   $('#bGalAll').onclick=()=>{const l=fotosDe(fr.id);if(!l.length)return toast('Este local ainda não tem fotos.');fotosParaGaleria(l);};
   }
   {const ta=$('#ntT');if(ta&&document.activeElement!==ta&&!(DICT&&DICT._owner==='notas')&&ta.value!==(fr.notas||''))ta.value=fr.notas||'';}
@@ -1667,7 +1673,7 @@ async function openPhoto(id){
      <button class="btn primary" id="pOk" style="padding:0 12px;min-width:64px;font-size:15px">Guardar</button>
    </div>
    <div class="note" id="pLive" style="min-height:18px;margin-top:6px;font-style:italic"></div>
-   <div class="acts"><button class="btn outline" id="pDel">${IC.trash}Apagar foto</button><span class="grow"></span><button class="btn outline" id="pGal">${IC.plus}Adicionar da galeria</button></div>`,(bg,close)=>{
+   <div class="acts"><button class="btn outline" id="pDel">${IC.trash}Apagar foto</button><span class="grow"></span><button class="btn outline" id="pAna" title="Analisar com o Claude">${IC.open}Analisar</button><button class="btn outline" id="pGal">${IC.plus}Adicionar da galeria</button></div>`,(bg,close)=>{
     const ta=bg.querySelector('#pN'),live=bg.querySelector('#pLive'),mic=bg.querySelector('#pMic');
     const subs=[];
     let rotated=false,fechada=false,uu=u,vez=0;
@@ -1703,6 +1709,7 @@ async function openPhoto(id){
     // guarda a legenda (se mudou) antes de sair da foto
     const saveNota=async()=>{if(D&&D.active())await D.stop().catch(()=>{});const nv=ta.value.trim();if(nv!==f.nota){f.nota=nv;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();}};
     bg.querySelector('#pGal').onclick=()=>{$('#inGal').click();saveNota().then(()=>{done();renderFracao();});};
+    bg.querySelector('#pAna').onclick=async()=>{await saveNota();done();renderFracao();analisarFotos(obraById(f.obraId),fracById(f.fracaoId),[id]);};
     const go2=async t=>{if(!t)return;await saveNota();done();renderFracao();openPhoto(t.id);};
     const bp=bg.querySelector('#pPrev'),bn=bg.querySelector('#pNext');if(bp)bp.onclick=()=>go2(prev);if(bn)bn.onclick=()=>go2(next);
     const kh=e=>{if(!document.body.contains(bg)){document.removeEventListener('keydown',kh);return;}if(document.activeElement===ta)return;
