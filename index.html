@@ -64,6 +64,7 @@ label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font
 .thumb{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#d9dcd8;cursor:pointer;border:0;padding:0}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .n{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:8px;padding:1px 7px;font-weight:600}
+.thumb .an{position:absolute;right:6px;top:6px;background:var(--accent);color:#fff;font-size:12px;border-radius:8px;padding:1px 7px;font-weight:600}
 .thumb .c{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.7) 16px);color:#fff;font-size:12px;text-align:left;padding:16px 6px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .thumb .dt{display:block;font-variant-numeric:tabular-nums}
 .thumb.busy{display:grid;place-items:center;color:var(--muted);font-size:13px}
@@ -1164,7 +1165,7 @@ function menuFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const fs=f
    {label:'Abrir / editar legenda',icon:IC.edit,fn:()=>openPhoto(id)},
    {label:'Anotar / desenhar',icon:IC.pen,fn:()=>annotatePhoto(id,()=>renderFracao())},
    {label:'Rodar para a direita',icon:IC.rot,fn:async()=>{await rotatePhoto(id,1);renderFracao();}},
-   {label:'Analisar com o Claude',icon:IC.open,fn:()=>analisarFotos(obraById(f.obraId),fracById(f.fracaoId),[id])},
+   {label:f.an?'Cancelar análise':'Analisar',icon:IC.open,fn:async()=>{await pedirAnalise([f],!f.an);renderFracao();}},
    {label:'Guardar na galeria',icon:IC.gal,fn:()=>fotosParaGaleria([f])},
    {label:'Mover para outro local',icon:IC.move,fn:()=>moverFoto(f)},
    {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await apagarFotos([f]);renderFracao();}}]);}
@@ -1200,54 +1201,29 @@ function moverVarias(fr){
       await moveFotos(fs.filter(f=>sel.has(f.id)),d);close();toast(sel.size+(sel.size===1?' foto movida':' fotos movidas')+' para '+d.nome);renderFracao();};
   });
 }
-/* Analisar com o Claude: escolhe as fotos (de um local ou da obra toda), junta as notas e abre a partilha do aparelho.
-   Só quando o utilizador pede; nada sai sem escolher o Claude na partilha. O Chrome aceita até 10 ficheiros. */
-const AN_MAX=10;
-function textoAnalise(o,fs,sel,pedido,projeto){
-  const l=['Usa a skill apoio-especialidades-obra para analisar estas fotos de obra.'];
-  if(projeto)l.push('','Obra: '+o.nome,
-    'Compara o que se vê com os documentos desta obra no meu OneDrive (condições técnicas, memória descritiva, mapa de quantidades, desenhos e aprovações de materiais). Confirma a revisão.',
-    'Responde numa tabela: o que verificaste, resultado e onde está (ficheiro e página). Diz o que não dá para ver na foto, em vez de adivinhar.');
-  l.push('','Fotos, pela ordem em que seguem:');
-  const locais=new Set();
-  fs.forEach((f,i)=>{if(!sel.has(f.id))return;const fr=fracById(f.fracaoId);locais.add(fr);l.push('- Foto '+(i+1)+' · '+fr.nome+': '+(f.nota||'sem legenda'));});
-  locais.forEach(fr=>{if(fr.notas)l.push('','Notas do local '+fr.nome+':',fr.notas);});
-  l.push('','O que preciso: '+(pedido||'o que está mal, o impacto na obra, o que confirmar no local e texto pronto a enviar.'));
-  return l.join('\n');
+/* Analisar: marca as fotos (f.an = hora do pedido). A marca segue para o Drive com os dados da obra
+   e uma tarefa agendada do Claude compara-as com o projeto; o relatório fica no OneDrive. */
+async function pedirAnalise(fs,sim){
+  const mud=fs.filter(f=>!!f.an!==sim);
+  for(const f of mud){f.an=sim?Date.now():0;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);}
+  if(mud.length)syncSoon();
 }
-function analisarFotos(o,fr,pre=[]){
-  if(NT.flush)NT.flush();
+function analisarFotos(o,fr){
   const fs=fr?fotosDe(fr.id):locaisDe(o.id).flatMap(x=>fotosDe(x.id));
   if(!fs.length)return toast((fr?'Este local':'Esta obra')+' ainda não tem fotos.');
   const leg=fr?undefined:f=>fracById(f.fracaoId).nome+(f.nota?' · '+f.nota:'');
-  const sel=new Set(pre);let pronto=null;
-  modal(`<h3>Analisar com o Claude</h3><p class="note" style="margin:0 0 10px">Toque nas fotos (até ${AN_MAX}). Seguem com as legendas e as notas do local.</p>
+  const sel=new Set(fs.filter(f=>f.an).map(f=>f.id));
+  modal(`<h3>Analisar fotos</h3><p class="note" style="margin:0 0 10px">Escolha as fotos a comparar com o projeto. O relatório fica na pasta da obra, no OneDrive.</p>
    <div class="row" style="margin-bottom:8px"><span class="note grow" id="anN" role="status" style="text-align:right"></span></div>
    <div class="mv-grid">${fotosEscolha(fs,leg)}</div>
-   <label class="lbl" for="anP">O que quer saber (opcional)</label><textarea id="anP" rows="2" style="width:100%" placeholder="Ex.: posso fechar o teto falso na sexta-feira?"></textarea>
-   <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer;font-size:14px;color:var(--ink)"><input type="checkbox" id="anO" checked style="width:20px;height:20px;flex:none">Comparar com os documentos do projeto (envia o nome da obra)</label>
-   <p class="note">As fotos e o texto saem deste aparelho para a sua conta do Claude. O cliente e a morada não são incluídos, mas veja se aparecem nas notas ou nas fotos.</p>
-   <div class="acts"><button class="btn ghost" id="anX">Cancelar</button><button class="btn primary" id="anOk" disabled>Enviar</button></div>`,(bg,close)=>{
+   <div class="acts"><button class="btn ghost" id="anX">Cancelar</button><button class="btn primary" id="anOk">Guardar pedido</button></div>`,(bg,close)=>{
     lazyThumbs(bg);
-    const ok=bg.querySelector('#anOk'),txt=()=>textoAnalise(o,fs,sel,bg.querySelector('#anP').value.trim(),bg.querySelector('#anO').checked);
-    const upd=()=>{pronto=null;marcarEscolha(bg,sel,'#anN');ok.disabled=!sel.size;ok.textContent=sel.size?'Enviar '+nF(sel.size):'Enviar';};
-    bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;
-      if(sel.has(id))sel.delete(id);else if(sel.size<AN_MAX)sel.add(id);else return toast('Pode enviar até '+AN_MAX+' fotos de cada vez.');upd();});
+    const upd=()=>marcarEscolha(bg,sel,'#anN');
+    bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;sel.has(id)?sel.delete(id):sel.add(id);upd();});
     bg.querySelector('#anX').onclick=close;upd();
-    ok.onclick=async()=>{ok.disabled=true;
-      const text=txt();let copiado=false;
-      try{await navigator.clipboard.writeText(text);copiado=true;}catch(e){}
-      if(!pronto){const items=[];let falta=0;
-        for(const [i,f] of fs.entries())if(sel.has(f.id)){const b=await getPhotoBlob(f);if(b)items.push({name:'Foto_'+(i+1)+'.jpg',blob:b});else falta++;}
-        if(falta){ok.disabled=false;return toast(falta+(falta===1?' foto não está':' fotos não estão')+' neste aparelho. Ligue o Drive e tente outra vez.',5000);}
-        pronto=items;}
-      const files=pronto.map(i=>new File([i.blob],i.name,{type:'image/jpeg'}));
-      const dica=copiado?'Se o texto não aparecer no Claude, cole-o: já está copiado.':'';
-      if(!canShareImgs(files)){await saveToGallery(pronto);close();return toast('Fotos guardadas. Junte-as no Claude. '+dica,7000);}
-      try{await navigator.share({files,text});close();if(dica)toast(dica,6000);}
-      catch(e){ok.disabled=false;
-        if(e&&e.name==='NotAllowedError'){ok.textContent='Fotos prontas: enviar';return;}
-        if(!e||e.name!=='AbortError')toast('Não foi possível abrir a partilha.');}};
+    bg.querySelector('#anOk').onclick=async()=>{
+      await pedirAnalise(fs.filter(f=>sel.has(f.id)),true);await pedirAnalise(fs.filter(f=>!sel.has(f.id)),false);
+      close();toast(sel.size?'Análise pedida: '+nF(sel.size):'Sem fotos para analisar');softRender();};
   });
 }
 /* Ordenar as fotos de um local: tocar para escolher e juntar, ou arrastar */
@@ -1525,7 +1501,7 @@ function renderObra(){
     <datalist id="dlFr">${fr.map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist>
     <p class="note">Se o nome já existir, as novas fotos juntam-se ao mesmo local.</p>
    </div>
-   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 class="grow" style="font-size:17px;margin:0">Locais (${fr.length})</h2><button class="btn ghost" id="bDup" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button><button class="btn ghost" id="bAna" title="Analisar com o Claude" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.open}Analisar</button>
+   <div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 class="grow" style="font-size:17px;margin:0">Locais (${fr.length})</h2><button class="btn ghost" id="bDup" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.dup}Duplicadas</button><button class="btn ghost" id="bAna" style="min-height:42px;padding:6px 12px;font-size:14px">${IC.open}Analisar</button>
      <input type="search" id="fFr" placeholder="Procurar…" style="max-width:260px;min-height:42px;padding:8px 12px"></div>
    <div class="list" id="lstFr">${fr.length?'':'<div class="empty">Ainda sem locais.</div>'}</div>
   </main>
@@ -1606,7 +1582,7 @@ async function renderFracao(){
     <div class="row" style="justify-content:space-between"><span class="note" id="ntSt">${fr.notasEm?'Última alteração: '+fmtDT(fr.notasEm):'Grava automaticamente'}</span><button class="btn ghost" id="ntTxt" style="min-height:42px">${IC.save}Guardar .txt</button></div>
    </details>
    <div class="row" style="justify-content:space-between"><div class="counter" id="cnt"></div></div>
-   <div class="row fr-bar"><button class="btn ghost" id="bMvSel">${IC.move}Mover</button><button class="btn ghost" id="bOrd">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrdL">${IC.ord}Por legenda (A–Z)</button><button class="btn ghost" id="bDup">${IC.dup}Duplicadas</button><button class="btn ghost" id="bOrigFr" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll">${IC.gal}Para a galeria</button><button class="btn ghost" id="bAna">${IC.open}Analisar com o Claude</button><button class="btn dark" id="bPdf">${IC.pdf}PDF deste local</button></div>
+   <div class="row fr-bar"><button class="btn ghost" id="bMvSel">${IC.move}Mover</button><button class="btn ghost" id="bOrd">${IC.ord}Ordenar</button><button class="btn ghost" id="bOrdL">${IC.ord}Por legenda (A–Z)</button><button class="btn ghost" id="bDup">${IC.dup}Duplicadas</button><button class="btn ghost" id="bOrigFr" title="Guardar as fotografias originais (.zip)">${IC.save}Guardar originais</button><button class="btn ghost" id="bGalAll">${IC.gal}Para a galeria</button><button class="btn ghost" id="bAna">${IC.open}Analisar</button><button class="btn dark" id="bPdf">${IC.pdf}PDF deste local</button></div>
    <div class="thumbs" id="thumbs"></div>
   </main>
   <button class="btn primary shutter" id="bCam">${IC.cam}Tirar foto</button>`;
@@ -1630,7 +1606,7 @@ async function renderFracao(){
   $('#cnt').textContent=fs.length+(fs.length===1?' fotografia':' fotografias')+(pending?` · a guardar ${pending}…`:'');
   const box=$('#thumbs');
   // 1, 2, 3… da esquerda para a direita (igual às setas da foto)
-  let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span><span class="c"><span class="dt">${fmtDH(f.ts)}</span>${esc(f.nota)}</span></button>`).join('');
+  let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span>${f.an?'<span class="an">Analisar</span>':''}<span class="c"><span class="dt">${fmtDH(f.ts)}</span>${esc(f.nota)}</span></button>`).join('');
   for(let i=0;i<pending;i++)html+='<div class="thumb busy">a guardar…</div>';
   box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque em “Tirar foto”, em baixo, para começar.</div>';
   box.querySelectorAll('[data-p]').forEach(b=>{longPress(b,()=>menuFoto(b.dataset.p));b.onclick=()=>openPhoto(b.dataset.p);});
@@ -1673,7 +1649,7 @@ async function openPhoto(id){
      <button class="btn primary" id="pOk" style="padding:0 12px;min-width:64px;font-size:15px">Guardar</button>
    </div>
    <div class="note" id="pLive" style="min-height:18px;margin-top:6px;font-style:italic"></div>
-   <div class="acts"><button class="btn outline" id="pDel">${IC.trash}Apagar foto</button><span class="grow"></span><button class="btn outline" id="pAna" title="Analisar com o Claude">${IC.open}Analisar</button><button class="btn outline" id="pGal">${IC.plus}Adicionar da galeria</button></div>`,(bg,close)=>{
+   <div class="acts"><button class="btn outline" id="pDel">${IC.trash}Apagar foto</button><span class="grow"></span><button class="btn outline" id="pAna" aria-pressed="${!!f.an}">${f.an?'✓ Pedida':IC.open+'Analisar'}</button><button class="btn outline" id="pGal">${IC.plus}Adicionar da galeria</button></div>`,(bg,close)=>{
     const ta=bg.querySelector('#pN'),live=bg.querySelector('#pLive'),mic=bg.querySelector('#pMic');
     const subs=[];
     let rotated=false,fechada=false,uu=u,vez=0;
@@ -1709,7 +1685,8 @@ async function openPhoto(id){
     // guarda a legenda (se mudou) antes de sair da foto
     const saveNota=async()=>{if(D&&D.active())await D.stop().catch(()=>{});const nv=ta.value.trim();if(nv!==f.nota){f.nota=nv;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();}};
     bg.querySelector('#pGal').onclick=()=>{$('#inGal').click();saveNota().then(()=>{done();renderFracao();});};
-    bg.querySelector('#pAna').onclick=async()=>{await saveNota();done();renderFracao();analisarFotos(obraById(f.obraId),fracById(f.fracaoId),[id]);};
+    {const pa=bg.querySelector('#pAna');pa.onclick=async()=>{await saveNota();await pedirAnalise([f],!f.an);renderFracao();
+      pa.innerHTML=f.an?'✓ Pedida':IC.open+'Analisar';pa.setAttribute('aria-pressed',!!f.an);};}
     const go2=async t=>{if(!t)return;await saveNota();done();renderFracao();openPhoto(t.id);};
     const bp=bg.querySelector('#pPrev'),bn=bg.querySelector('#pNext');if(bp)bp.onclick=()=>go2(prev);if(bn)bn.onclick=()=>go2(next);
     const kh=e=>{if(!document.body.contains(bg)){document.removeEventListener('keydown',kh);return;}if(document.activeElement===ta)return;
@@ -2130,7 +2107,7 @@ async function initSync(){
 }
 
 /* ---------- Receber do Drive ---------- */
-function sameFoto(l,r){return l.nota===(r.nota||'')&&l.ord===r.ord&&l.a===r.a&&(!r.ao||l.ao===r.ao);}
+function sameFoto(l,r){return l.nota===(r.nota||'')&&(l.an||0)===(r.an||0)&&l.ord===r.ord&&l.a===r.a&&(!r.ao||l.ao===r.ao);}
 async function onRemote(rem,confirmed){
   SY.remote=rem;let changed=false;
   {const c=rem.get('cfg');if(c&&c.tipo==='cfg'&&!SY.dirty.has('cfg')){let ch=false;for(const k of CFG_SYNC)if(c[k]!==undefined&&S.cfg[k]!==c[k]){S.cfg[k]=c[k];ch=true;}if(ch){dbPut('kv',S.cfg,'cfg').catch(()=>{});}}}
@@ -2157,11 +2134,11 @@ async function onRemote(rem,confirmed){
     const ids=new Set();
     for(const r of (d.fotos||[])){ids.add(r.id);if(SY.tomb.has('f:'+r.id))continue;
       const l=fotoAny(r.id);
-      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',ord:r.ord,a:r.a};if(r.ao)m.ao=r.ao;
+      if(!l){const m={id:r.id,obraId:d.obraId,fracaoId:id,ts:r.ts,w:r.w,h:r.h,size:r.size,nota:r.nota||'',an:r.an||0,ord:r.ord,a:r.a};if(r.ao)m.ao=r.ao;
         if(r.del){m.del=r.del;if(r.grp)m.grp=r.grp;S.bin.fotos.push(m);}else S.fotos.push(m);await dbPut('fotos',m);changed=true;}
-      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';l.ord=r.ord;if(r.a)l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
+      else if(!SY.dirty.has(k)&&l.fracaoId!==id&&!SY.dirty.has('fr_'+l.fracaoId)){l.fracaoId=id;l.obraId=d.obraId;l.nota=r.nota||'';l.an=r.an||0;l.ord=r.ord;if(r.a)l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);await syncDel('fotos',l,r);changed=true;}
       else if(!SY.dirty.has(k)){
-        if(!sameFoto(l,r)){l.nota=r.nota||'';l.ord=r.ord;if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
+        if(!sameFoto(l,r)){l.nota=r.nota||'';l.an=r.an||0;l.ord=r.ord;if(r.a&&!(SY.dead&&SY.dead.has(r.a)))l.a=r.a;if(r.ao)l.ao=r.ao;await dbPut('fotos',l);changed=true;}
         if(await syncDel('fotos',l,r))changed=true;}}
     if(confirmed&&!SY.dirty.has(k)){ // fotos apagadas de vez noutro aparelho
       for(const l of allFotos().filter(x=>x.fracaoId===id&&x.a&&!ids.has(x.id)&&!allRem.has(x.id))){
@@ -2204,7 +2181,7 @@ function pushObra(o){
 function pushFr(fr){const k='fr_'+fr.id;const rem=SY.remote.get(k);
   const map=new Map();
   ((rem&&rem.fotos)||[]).forEach(r=>{if(SY.tomb.has('f:'+r.id))return;const l=fotoAny(r.id);if(l&&l.fracaoId!==fr.id)return;map.set(r.id,r);});
-  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,ord:f.ord,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',del:f.del||0,grp:f.grp||''}));
+  allFotos().filter(f=>f.fracaoId===fr.id&&f.a).forEach(f=>map.set(f.id,{id:f.id,ts:f.ts,ord:f.ord,nota:f.nota||'',w:f.w,h:f.h,size:f.size||0,a:f.a,ao:f.ao||'',an:f.an||0,del:f.del||0,grp:f.grp||''}));
   setDoc(k,{tipo:'fr',obraId:fr.obraId,nome:fr.nome,notas:fr.notas||'',notasEm:fr.notasEm||0,criado:fr.criado||Date.now(),del:fr.del||0,grp:fr.grp||'',fotos:[...map.values()].sort(porOrdem)});
   SY.enviados.push(['fracoes',fr]);}
 function flushFrs(){
