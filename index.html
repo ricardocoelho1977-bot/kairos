@@ -180,7 +180,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 /* ===== Estilo comum (Registos RIE / Fichas de Ensaio) ===== */
 :root{
   --bg:#eef1f4; --card:#ffffff; --ink:#17212b; --muted:#5a6876; --line:#cfd6de; --line-2:#b6c0cb; --sunk:#e3e8ee;
-  --accent:#e8741c; --accent-ink:#ffffff; --accent-soft:#fde8d6; --blue:#1d4f91; --blue-soft:#dbe6f5; --green:#1b7a4b;
+  --accent:#e8741c; --accent-ink:#ffffff; --accent-soft:#fde8d6; --blue:#1d4f91; --blue-soft:#dbe6f5; --red:#b3261e;
   --danger:#b4262c; --danger-soft:#f6d9da; --ok:#1f7a4a; --warn-soft:#f8e7c8;
   --field:#ffffff; --hdr:#ffffff; --hdr-ink:#17212b;
   --f-head:"Archivo","Helvetica Neue",Arial,sans-serif; --f-body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -188,7 +188,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 }
 :root[data-theme="dark"]{
   --bg:#222a33; --card:#2b3440; --ink:#e5eaf0; --muted:#aab6c3; --line:#3d4856; --line-2:#4d5a69; --sunk:#262f3a;
-  --accent:#f28c3a; --accent-ink:#1a0f05; --accent-soft:#4a3020; --blue:#7eaaf0; --blue-soft:#2a3d5e; --green:#63cf97;
+  --accent:#f28c3a; --accent-ink:#1a0f05; --accent-soft:#4a3020; --blue:#7eaaf0; --blue-soft:#2a3d5e; --red:#ff9a90;
   --danger:#f2787c; --danger-soft:#4f2427; --ok:#5fcf91; --warn-soft:#4a3819;
   --field:#262f3a; --hdr:#2b3440; --hdr-ink:#e5eaf0; color-scheme:dark}
 h1,h2,h3,.modal h3{font-family:var(--f-head)}
@@ -212,7 +212,7 @@ header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;fo
 .btn.primary svg{color:var(--accent-ink)}
 .btn.dark{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:600}
 .btn.dark svg{color:var(--card)}
-.btn.ana{background:var(--green);border-color:var(--green);color:var(--card);font-weight:600}
+.btn.ana{background:var(--red);border-color:var(--red);color:var(--card);font-weight:600}
 .btn.ana svg{color:var(--card)}
 .btn.ghost{background:var(--card);border:1px solid var(--line-2)}
 .btn.outline{background:var(--card);border:1px solid var(--accent);color:var(--accent)}
@@ -298,7 +298,7 @@ const IC={
  ord:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>',
  dup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
- ana:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M20.5 20.5l-5-5M7.5 10.7l2.2 2.2 3.8-4.3"/></svg>',
+ ana:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M20.5 20.5l-5-5M10.5 6.8v4.4M10.5 14.1v.1"/></svg>',
  open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  rot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
@@ -1218,7 +1218,7 @@ function analisarFotos(o,fr){
   if(!fs.length)return toast((fr?'Este local':'Esta obra')+' ainda não tem fotos.');
   const leg=fr?undefined:f=>fracById(f.fracaoId).nome+(f.nota?' · '+f.nota:'');
   const sel=new Set(fs.filter(f=>f.an).map(f=>f.id));
-  modal(`<h3>Analisar fotos</h3><p class="note" style="margin:0 0 10px">Escolha as fotos a comparar com o projeto. O relatório fica na pasta da obra, no OneDrive.</p>
+  modal(`<h3>Procurar erros e omissões</h3><p class="note" style="margin:0 0 10px">Escolha as fotos a comparar com o projeto. O relatório fica na pasta da obra, no OneDrive.</p>
    <div class="row" style="margin-bottom:8px"><span class="note grow" id="anN" role="status" style="text-align:right"></span></div>
    <div class="mv-grid">${fotosEscolha(fs,leg)}</div>
    <div class="acts"><button class="btn ghost" id="anX">Cancelar</button><button class="btn primary" id="anOk">Guardar pedido</button></div>`,(bg,close)=>{
@@ -1690,8 +1690,8 @@ async function openPhoto(id){
     // guarda a legenda (se mudou) antes de sair da foto
     const saveNota=async()=>{if(D&&D.active())await D.stop().catch(()=>{});const nv=ta.value.trim();if(nv!==f.nota){f.nota=nv;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();}};
     bg.querySelector('#pGal').onclick=()=>{$('#inGal').click();saveNota().then(()=>{done();renderFracao();});};
-    // verde: por pedir; laranja: análise pedida
-    const pa=bg.querySelector('#pAna'),pinta=()=>{pa.className='btn '+(f.an?'primary':'ana');pa.innerHTML=IC.ana+(f.an?'Pedida':'Analisar');pa.setAttribute('aria-pressed',!!f.an);};
+    // vermelho (cor de revisão): por pedir; laranja: análise pedida
+    const pa=bg.querySelector('#pAna'),pinta=()=>{pa.className='btn '+(f.an?'primary':'ana');pa.innerHTML=f.an?'✓ Pedida':IC.ana+'Analisar';pa.setAttribute('aria-pressed',!!f.an);};
     pinta();pa.onclick=async()=>{await saveNota();await pedirAnalise([f],!f.an);renderFracao();pinta();};
     const go2=async t=>{if(!t)return;await saveNota();done();renderFracao();openPhoto(t.id);};
     const bp=bg.querySelector('#pPrev'),bn=bg.querySelector('#pNext');if(bp)bp.onclick=()=>go2(prev);if(bn)bn.onclick=()=>go2(next);
