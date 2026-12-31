@@ -180,7 +180,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 /* ===== Estilo comum (Registos RIE / Fichas de Ensaio) ===== */
 :root{
   --bg:#eef1f4; --card:#ffffff; --ink:#17212b; --muted:#5a6876; --line:#cfd6de; --line-2:#b6c0cb; --sunk:#e3e8ee;
-  --accent:#e8741c; --accent-ink:#ffffff; --accent-soft:#fde8d6; --blue:#1d4f91; --blue-soft:#dbe6f5; --red:#b3261e;
+  --accent:#e8741c; --accent-ink:#ffffff; --accent-soft:#fde8d6; --blue:#1d4f91; --blue-soft:#dbe6f5; --red:#b3261e; --green:#1b7a4b; --green-soft:#dcefe4;
   --danger:#b4262c; --danger-soft:#f6d9da; --ok:#1f7a4a; --warn-soft:#f8e7c8;
   --field:#ffffff; --hdr:#ffffff; --hdr-ink:#17212b;
   --f-head:"Archivo","Helvetica Neue",Arial,sans-serif; --f-body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -188,7 +188,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offse
 }
 :root[data-theme="dark"]{
   --bg:#222a33; --card:#2b3440; --ink:#e5eaf0; --muted:#aab6c3; --line:#3d4856; --line-2:#4d5a69; --sunk:#262f3a;
-  --accent:#f28c3a; --accent-ink:#1a0f05; --accent-soft:#4a3020; --blue:#7eaaf0; --blue-soft:#2a3d5e; --red:#ff9a90;
+  --accent:#f28c3a; --accent-ink:#1a0f05; --accent-soft:#4a3020; --blue:#7eaaf0; --blue-soft:#2a3d5e; --red:#ff9a90; --green:#63cf97; --green-soft:#1f3b2e;
   --danger:#f2787c; --danger-soft:#4f2427; --ok:#5fcf91; --warn-soft:#4a3819;
   --field:#262f3a; --hdr:#2b3440; --hdr-ink:#e5eaf0; color-scheme:dark}
 h1,h2,h3,.modal h3{font-family:var(--f-head)}
@@ -214,6 +214,9 @@ header.top h1{font-family:var(--f-head);font-weight:700;letter-spacing:-.01em;fo
 .btn.dark svg{color:var(--card)}
 .btn.ana{background:var(--red);border-color:var(--red);color:var(--card);font-weight:600}
 .btn.ana svg{color:var(--card)}
+.btn.ana.ok{background:var(--green);border-color:var(--green)}
+.thumb .an.ok{background:#1b7a4b}
+.feitas{display:flex;align-items:center;gap:12px;background:var(--green-soft);border-left:5px solid var(--green);border-radius:6px;padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.4}
 .btn.ghost{background:var(--card);border:1px solid var(--line-2)}
 .btn.outline{background:var(--card);border:1px solid var(--accent);color:var(--accent)}
 .btn.danger{background:var(--card);border-color:var(--line-2);color:var(--danger)}
@@ -1169,7 +1172,7 @@ function menuFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const fs=f
    {label:'Abrir / editar legenda',icon:IC.edit,fn:()=>openPhoto(id)},
    {label:'Anotar / desenhar',icon:IC.pen,fn:()=>annotatePhoto(id,()=>renderFracao())},
    {label:'Rodar para a direita',icon:IC.rot,fn:async()=>{await rotatePhoto(id,1);renderFracao();}},
-   {label:f.an?'Cancelar análise':'Analisar',icon:IC.ana,fn:async()=>{await pedirAnalise([f],!f.an);renderFracao();}},
+   {label:anFeita(f)?'Analisada':f.an?'Cancelar análise':'Analisar',icon:IC.ana,fn:async()=>{await trocarAnalise(f);renderFracao();}},
    {label:'Guardar na galeria',icon:IC.gal,fn:()=>fotosParaGaleria([f])},
    {label:'Mover para outro local',icon:IC.move,fn:()=>moverFoto(f)},
    {label:'Apagar foto',icon:IC.trash,danger:true,fn:async()=>{await apagarFotos([f]);renderFracao();}}]);}
@@ -1206,18 +1209,37 @@ function moverVarias(fr){
       await moveFotos(fs.filter(f=>sel.has(f.id)),d);close();toast(sel.size+(sel.size===1?' foto movida':' fotos movidas')+' para '+d.nome);renderFracao();};
   });
 }
-/* Analisar: marca as fotos (f.an = hora do pedido). A marca segue para o Drive com os dados da obra
-   e uma tarefa agendada do Claude compara-as com o projeto; o relatório fica no OneDrive. */
+/* Analisar: marca as fotos (f.an = hora do pedido). A marca segue para o Drive com os dados da obra.
+   O Claude compara-as com o projeto, guarda o relatório no OneDrive e publica em analises.json os pedidos
+   já vistos ({"id@an": hora}); só códigos e datas, porque o ficheiro é público. */
+let FEITAS={},FEITAS_VISTAS=new Set();
+const pedidoDe=f=>f.id+'@'+f.an,anFeita=f=>f.an?FEITAS[pedidoDe(f)]||0:0,anPedida=f=>!!f.an&&!anFeita(f);
+async function carregarFeitas(){
+  try{const r=await fetch('analises.json',{cache:'no-cache'});if(!r.ok)return;
+    const d=await r.json(),novo=JSON.stringify(d)!==JSON.stringify(FEITAS);
+    if(novo){FEITAS=d;kvSet('analises',d);softRender();}}catch(e){} // sem rede: fica o que já se sabia
+}
 async function pedirAnalise(fs,sim){
-  const mud=fs.filter(f=>!!f.an!==sim);
+  const mud=fs.filter(f=>sim?!anPedida(f):anPedida(f));
   for(const f of mud){f.an=sim?Date.now():0;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);}
   if(mud.length)syncSoon();
+}
+/* botão de uma foto: pede, cancela o pedido ou, se já foi analisada, pergunta se quer outra análise */
+async function trocarAnalise(f){
+  if(anFeita(f)&&!await confirmBox('Foto já analisada','Analisada a '+fmtDH(anFeita(f))+'. O relatório está na pasta da obra, no OneDrive.','Pedir outra análise'))return;
+  await pedirAnalise([f],!anPedida(f));
+}
+/* aviso dentro da obra, até carregar em "Já vi" */
+function avisoFeitas(o){
+  const fs=fotosObra(o.id).filter(f=>anFeita(f)&&!FEITAS_VISTAS.has(pedidoDe(f)));if(!fs.length)return '';
+  const locais=[...new Set(fs.map(f=>f.fracaoId))].map(id=>fracById(id)).filter(Boolean).map(x=>x.nome).sort(natCmp);
+  return `<div class="feitas" role="status"><span class="grow"><b>${nF(fs.length)} ${fs.length===1?'analisada':'analisadas'}</b> em ${esc(locais.join(', '))}.<br>O relatório está na pasta da obra, no OneDrive.</span><button class="btn" id="bVi">Já vi</button></div>`;
 }
 function analisarFotos(o,fr){
   const fs=fr?fotosDe(fr.id):locaisDe(o.id).flatMap(x=>fotosDe(x.id));
   if(!fs.length)return toast((fr?'Este local':'Esta obra')+' ainda não tem fotos.');
   const leg=fr?undefined:f=>fracById(f.fracaoId).nome+(f.nota?' · '+f.nota:'');
-  const sel=new Set(fs.filter(f=>f.an).map(f=>f.id));
+  const sel=new Set(fs.filter(anPedida).map(f=>f.id));
   modal(`<h3>Procurar erros e omissões</h3><p class="note" style="margin:0 0 10px">Escolha as fotos a comparar com o projeto. O relatório fica na pasta da obra, no OneDrive.</p>
    <div class="row" style="margin-bottom:8px"><span class="note grow" id="anN" role="status" style="text-align:right"></span></div>
    <div class="mv-grid">${fotosEscolha(fs,leg)}</div>
@@ -1501,6 +1523,7 @@ function renderObra(){
   const fr=locaisDe(o.id);
   $('#app').innerHTML=header(o.nome,null,true,`<button class="iconbtn" id="hDel" aria-label="Apagar obra" title="Apagar obra">${IC.trash}</button><button class="iconbtn" id="hEdit" aria-label="Editar obra">${IC.edit}</button>`)+`
   <main>
+   ${avisoFeitas(o)}
    <div class="panel"><h2>Novo local</h2>
     <div class="entry"><input type="text" id="nFr" list="dlFr" placeholder="Ex.: 3.º Esq., Fração K, Garagem, Cobertura…" autocomplete="off"><button class="btn primary" id="bFr">${IC.cam}Entrar</button></div>
     <datalist id="dlFr">${fr.map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist>
@@ -1515,6 +1538,7 @@ function renderObra(){
   $('#bMvF').onclick=()=>moverPastas(o);
   $('#bDup').onclick=()=>verDuplicadas(o);
   $('#bAna').onclick=()=>analisarFotos(o);
+  {const vi=$('#bVi');if(vi)vi.onclick=()=>{fotosObra(o.id).filter(anFeita).forEach(f=>FEITAS_VISTAS.add(pedidoDe(f)));kvSet('anVistas',[...FEITAS_VISTAS]);vi.parentNode.remove();};}
   $('#bOrig').onclick=()=>originaisZip(o.id);
   const drawList=()=>{const q=($('#fFr').value||'').trim().toLowerCase();
     const items=fr.filter(f=>!q||f.nome.toLowerCase().includes(q));
@@ -1611,7 +1635,7 @@ async function renderFracao(){
   $('#cnt').textContent=fs.length+(fs.length===1?' fotografia':' fotografias')+(pending?` · a guardar ${pending}…`:'');
   const box=$('#thumbs');
   // 1, 2, 3… da esquerda para a direita (igual às setas da foto)
-  let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span>${f.an?'<span class="an">Analisar</span>':''}<span class="c"><span class="dt">${fmtDH(f.ts)}</span>${esc(f.nota)}</span></button>`).join('');
+  let html=fs.map((f,i)=>`<button class="thumb" data-p="${f.id}"><img alt="" decoding="async" data-src="${f.id}"><span class="n">${i+1}</span>${f.an?`<span class="an${anFeita(f)?' ok':''}">${anFeita(f)?'Analisada':'Pedida'}</span>`:''}<span class="c"><span class="dt">${fmtDH(f.ts)}</span>${esc(f.nota)}</span></button>`).join('');
   for(let i=0;i<pending;i++)html+='<div class="thumb busy">a guardar…</div>';
   box.innerHTML=html||'<div class="empty" style="grid-column:1/-1">Toque em “Tirar foto”, em baixo, para começar.</div>';
   box.querySelectorAll('[data-p]').forEach(b=>{longPress(b,()=>menuFoto(b.dataset.p));b.onclick=()=>openPhoto(b.dataset.p);});
@@ -1690,9 +1714,9 @@ async function openPhoto(id){
     // guarda a legenda (se mudou) antes de sair da foto
     const saveNota=async()=>{if(D&&D.active())await D.stop().catch(()=>{});const nv=ta.value.trim();if(nv!==f.nota){f.nota=nv;await dbPut('fotos',f);markDirty('fr_'+f.fracaoId);syncSoon();}};
     bg.querySelector('#pGal').onclick=()=>{$('#inGal').click();saveNota().then(()=>{done();renderFracao();});};
-    // vermelho (cor de revisão): por pedir; laranja: análise pedida
-    const pa=bg.querySelector('#pAna'),pinta=()=>{pa.className='btn '+(f.an?'primary':'ana');pa.innerHTML=f.an?'✓ Pedida':IC.ana+'Analisar';pa.setAttribute('aria-pressed',!!f.an);};
-    pinta();pa.onclick=async()=>{await saveNota();await pedirAnalise([f],!f.an);renderFracao();pinta();};
+    // vermelho (cor de revisão): por pedir; laranja: pedida; verde: analisada
+    const pa=bg.querySelector('#pAna'),pinta=()=>{const ok=anFeita(f);pa.className='btn '+(ok?'ana ok':f.an?'primary':'ana');pa.innerHTML=ok?'✓ Analisada':f.an?'✓ Pedida':IC.ana+'Analisar';pa.setAttribute('aria-pressed',!!f.an);};
+    pinta();pa.onclick=async()=>{await saveNota();await trocarAnalise(f);renderFracao();pinta();};
     const go2=async t=>{if(!t)return;await saveNota();done();renderFracao();openPhoto(t.id);};
     const bp=bg.querySelector('#pPrev'),bn=bg.querySelector('#pNext');if(bp)bp.onclick=()=>go2(prev);if(bn)bn.onclick=()=>go2(next);
     const kh=e=>{if(!document.body.contains(bg)){document.removeEventListener('keydown',kh);return;}if(document.activeElement===ta)return;
@@ -2102,12 +2126,13 @@ setInterval(()=>{if(SY.needRender)softRender();setSyncState();},1500);
 async function initSync(){
   SY.tomb=new Set((await kvGet('tomb'))||[]);SY.dirty=new Set((await kvGet('dirty'))||[]);SY.delq=(await kvGet('delq'))||[];SY.seen=new Set((await kvGet('seen'))||[]);
   SY.fileId=(await kvGet('drvFile'))||null;
+  FEITAS=await kvGet('analises')||{};FEITAS_VISTAS=new Set(await kvGet('anVistas')||[]);carregarFeitas();
   if(await kvGet('drvOn')||tokOK())SY.state='on';
   setSyncState();
   if(navigator.onLine)loadGis().catch(()=>{});
   window.addEventListener('online',()=>{loadGis().catch(()=>{});syncLoop();});
   window.addEventListener('offline',setSyncState);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncLoop();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncLoop();carregarFeitas();}});
   setInterval(()=>{if(document.visibilityState==='visible')syncLoop();},60000);
   syncLoop();
 }

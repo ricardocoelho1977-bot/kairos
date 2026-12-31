@@ -19,3 +19,7 @@ As skills instaladas aparecem na lista de skills da sessão. Confirma lá antes 
 ## Google Drive (Kairos e Stylos)
 
 `Aplicações/<App>/` contém as pastas `Dados`, `Imagens`, `Originais` e `PDF exportados`. As apps usam a permissão `drive.file`: só veem as pastas e os ficheiros que elas próprias criaram.
+
+## Análise de fotos (Kairos)
+
+`f.an` é a hora em que o Ricardo pediu a análise de uma foto. Depois de guardar o relatório no OneDrive, junta a `analises.json` uma linha `"id@an": hora` (milissegundos) por foto e publica: a foto passa a verde e aparece o aviso dentro da obra. O repositório é público: nesse ficheiro só entram códigos e horas, nunca nomes de obras, locais ou legendas.
